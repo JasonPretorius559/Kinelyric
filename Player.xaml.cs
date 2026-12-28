@@ -75,6 +75,7 @@ public partial class Player : Window
             if (!TestPace()) return 10;
             if (!TestIntroduce()) return 14;
             if (!p.TestSound()) return 15;
+            if (!TestClean()) return 16;
             if (!TestLooks() || !TestCode()) return 11;
             if (p.TestDrawing() is { Length: > 0 } wrong) { File.WriteAllText("drawing.log", wrong); return 13; }
             if (!Emoji.Test()) return 12;

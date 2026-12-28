@@ -299,7 +299,7 @@ public partial class Player
             return;
         }
         clockFace!.Text = DateTime.Now.ToString("t"); clockDate!.Text = DateTime.Now.ToString("dddd, d MMMM");
-        nowTitle!.Text = title; nowArtist!.Text = artist; nowCover!.Background = Cover.Background; nowCover.Visibility = Cover.Background == null ? Visibility.Collapsed : Visibility.Visible;
+        nowTitle!.Text = Said(title); nowArtist!.Text = Said(artist); nowCover!.Background = Cover.Background; nowCover.Visibility = Cover.Background == null ? Visibility.Collapsed : Visibility.Visible;
         // The hand that opened the view is often still on the mouse. Wait for a still second, though never longer than five.
         if (!curtainReady)
         {

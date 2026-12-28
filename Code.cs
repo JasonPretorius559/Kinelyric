@@ -176,7 +176,7 @@ public partial class Player
         /// <summary>A source file that is typed as the song is sung. Until is when the singing starts again during a break.</summary>
         void Code(Row? r, double from = 0, double until = 0)
         {
-            var type = new Typeface(Even(), FontStyles.Normal, prefs.Bold && !tile ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal); double em = Shape.Of("0", type).Width / 100, size, cw, lh; string plain = tile || compact ? "" : host.title, by = plain == "" ? "" : host.artist;
+            var type = new Typeface(Even(), FontStyles.Normal, prefs.Bold && !tile ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal); double em = Shape.Of("0", type).Width / 100, size, cw, lh; string plain = tile || compact ? "" : host.Said(host.title), by = plain == "" ? "" : host.Said(host.artist);
             double Wide(string s) => s.All(c => c < 0x80) ? s.Length : Shape.Of(s.TrimEnd(' ') is { Length: > 0 } x ? x : "0", type).Width / 100 / em + (s.Trim() == "" ? s.Length - 1 : s.Length - s.TrimEnd(' ').Length);
             Listing Listed(int room) => List(rows, Get, room, plain, by, Wide);
             // Typing the next line begins just before it is sung.

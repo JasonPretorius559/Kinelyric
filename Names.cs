@@ -8,15 +8,15 @@ namespace Luma;
 public partial class Player
 {
     /// <summary>The lines on screen: the lyrics, or the song's name when there are none.</summary>
-    Cue[] Shown => cues.Length > 0 ? cues : Named ? NameLines() : cues;
+    Cue[] Shown => cues.Length > 0 ? Lyrics : Named ? NameLines() : cues;
     /// <summary>A quick search should not flash the name before the lyrics, so it waits for the answer, or three seconds. Adverts are left alone.</summary>
     bool Named => prefs.Names && title != "" && !changing && !local && !clock.IsRunning && message != "Waiting for the song" && (pending == null && message != "Next song" || sinceTitle.Elapsed.TotalSeconds > 3);
 
-    (string Title, string Artist, string Album) namedFor; Cue[] nameLines = []; double nameSpan = 1;
+    (string Title, string Artist, string Album, bool Clean) namedFor; Cue[] nameLines = []; double nameSpan = 1;
     Cue[] NameLines()
     {
-        if (namedFor == (title, artist, album) && nameLines.Length > 0) return nameLines;
-        namedFor = (title, artist, album); (nameLines, nameSpan) = Introduce(title, artist, album, IsBrowser(titledBy)); return nameLines;
+        if (namedFor == (title, artist, album, prefs.Clean) && nameLines.Length > 0) return nameLines;
+        namedFor = (title, artist, album, prefs.Clean); (nameLines, nameSpan) = Introduce(title, artist, album, IsBrowser(titledBy)); if (prefs.Clean) nameLines = nameLines.Select(Mask).ToArray(); return nameLines;
     }
     /// <summary>The time within the lines on screen. The name comes round again for as long as the song lasts.</summary>
     double Within(Cue[] rows, double at) => rows.Length > 0 && ReferenceEquals(rows, nameLines) && at >= 0 ? at % nameSpan : at;

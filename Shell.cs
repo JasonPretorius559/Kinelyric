@@ -257,7 +257,7 @@ public partial class Player
         if (studio == null) return;
         ShowPlayer();
         if (tab != 0) return;
-        nowSong.Text = title == "" ? "Nothing playing" : title; nowBy.Text = title == "" ? PlayHint : artist == "" ? "Now playing" : artist;
+        nowSong.Text = title == "" ? "Nothing playing" : Said(title); nowBy.Text = title == "" ? PlayHint : artist == "" ? "Now playing" : Said(artist);
         nowArt.Background = Cover.Background ?? Brush("#2EFFFFFF"); nowArt.Child.Visibility = Cover.Background == null ? Visibility.Visible : Visibility.Hidden;
         nowAt.Text = TimeLabel(seconds); nowLength.Text = duration > 0 ? TimeLabel(duration) : "–:––"; double done = duration > 0 ? Math.Round(Math.Clamp(seconds / duration, 0, 1) * nowRail.Width) : 0; if (nowDone.Width != done) nowDone.Width = done;
         string key = prefs.Style + prefs.Wallpaper; if (key != wallShown || lookButton.Content is string)
@@ -451,13 +451,13 @@ public partial class Player
         SoundRows();
         var song = Group("This song", "Some songs only have the time of each line. For those, Luma works out the words.");
         string state = clock.IsRunning ? "The demo" : title == "" ? "Nothing is playing" : cues.Length == 0 ? "No lyrics yet" : local ? "From your file" : cues.Any(x => x.Words != null) ? "Timed word by word" : "Timed line by line";
-        Entry(song, title == "" ? "No song" : title, state, null); LinkRow(song, "Open a lyrics file", () => { Import(this, new RoutedEventArgs()); RefreshStudio(); });
+        Entry(song, title == "" ? "No song" : Said(title), state, null); LinkRow(song, "Open a lyrics file", () => { Import(this, new RoutedEventArgs()); RefreshStudio(); });
     }
     void GeneralPage()
     {
         Heading("General"); int kept = SavedCount();
         var find = Group("Lyrics", "Luma sends the title, artist and length of what is playing, including browser media, to LRCLIB and NetEase. Lyrics it finds stay on this PC, so those songs also work offline or where the sites are blocked.");
-        SwitchRow(find, "Find lyrics online", null, online, SetOnline); Entry(find, "Saved on this PC", kept == 1 ? "1 song" : kept + " songs", kept > 0 ? Quiet("Clear", () => { ForgetSaved(); RefreshStudio(); }) : null);
+        SwitchRow(find, "Find lyrics online", null, online, SetOnline); SwitchRow(find, "Hide strong language", "Shows words like f*** in lyrics and song titles. English only.", prefs.Clean, x => prefs.Clean = x); Entry(find, "Saved on this PC", kept == 1 ? "1 song" : kept + " songs", kept > 0 ? Quiet("Clear", () => { ForgetSaved(); RefreshStudio(); }) : null);
         var move = Group("Animation", "Automatic follows your display, eases off on battery and simplifies the effects on slower PCs."); Entry(move, "Smoothness", null, Segments(["Automatic", "Smoothest", "Save power"], prefs.Smoothness, n => { prefs.Smoothness = n; strain = 0; Settle(); Apply(); RefreshStudio(); }));
         SwitchRow(move, "Animate the lyrics", null, prefs.Motion, b => prefs.Motion = b);
         var small = Group("Floating player"); SwitchRow(small, "Keep it on top", null, prefs.Above, b => prefs.Above = b); DialRow(small, "Background", prefs.Opacity, 0, 100, 1, "%", v => prefs.Opacity = v);

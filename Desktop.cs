@@ -42,6 +42,8 @@ public partial class Player
         public bool AutoUpdate { get; set; } = true;
         public int Smoothness { get; set; }
         public bool HidePaused { get; set; }
+        /// <summary>Mask strong language in lyrics and titles.</summary>
+        public bool Clean { get; set; }
         /// <summary>Show the song's name when it has no lyrics.</summary>
         public bool Names { get; set; } = true;
         public bool Wallpaper { get; set; }

@@ -106,7 +106,7 @@ Luma checks this repository's GitHub releases shortly after it starts and every 
 - **Looks** also has the lyric size and the colour of the word being sung. **Font and more** adds typefaces, alignment, the other colours and a dark backing.
 - **Desktop** chooses displays, the wallpaper and its background, the overlay and where it sits, the floating player and the lyric lock screen. It also has the switch for showing a song's name when it has no lyrics.
 - **Timing** shifts the lyrics in steps of 0.1 seconds, for one song or all of them. Bluetooth headphones play the sound late, so with them the lyrics wait 0.2 seconds; the slider there sets the delay for each pair you use.
-- **General** covers online lyrics, animation, the floating player and updates.
+- **General** covers online lyrics, hiding strong language, animation, the floating player and updates.
 
 The window takes the colours of the theme. In Classic it follows the Windows light or dark setting. Preferences are saved in `%LOCALAPPDATA%\LumaLyrics\settings.json`.
 
