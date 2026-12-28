@@ -14,7 +14,7 @@ using Forms = System.Windows.Forms;
 
 namespace Luma;
 
-/// <summary>Luma's main window: a sidebar with Now Playing, Looks, Desktop, Timing and General.</summary>
+/// <summary>Kinelyric's main window: a sidebar with Now Playing, Looks, Desktop, Timing and General.</summary>
 public partial class Player
 {
     // ---- colours and parts -------------------------------------------------------------------------------------
@@ -98,7 +98,7 @@ public partial class Player
         var bounds = SystemParameters.WorkArea;
         studio = new Window
         {
-            Title = "Luma", Width = Math.Min(1280, bounds.Width * .92), Height = Math.Min(820, bounds.Height * .92), MinWidth = Math.Min(760, bounds.Width * .92), MinHeight = Math.Min(520, bounds.Height * .92),
+            Title = "Kinelyric", Width = Math.Min(1280, bounds.Width * .92), Height = Math.Min(820, bounds.Height * .92), MinWidth = Math.Min(760, bounds.Width * .92), MinHeight = Math.Min(520, bounds.Height * .92),
             Background = Brushes.Black, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.CanResize, FontFamily = Shape.Sans, WindowStartupLocation = WindowStartupLocation.CenterScreen, UseLayoutRounding = true
         };
         WindowChrome.SetWindowChrome(studio, new WindowChrome { CaptionHeight = 0, ResizeBorderThickness = new Thickness(6), GlassFrameThickness = new Thickness(0), CornerRadius = new CornerRadius(0) });
@@ -151,7 +151,7 @@ public partial class Player
         var drag = new Border { Background = Brushes.Transparent, Height = 44, VerticalAlignment = VerticalAlignment.Top };
         var bar = new Grid { Background = Brush(tone.Side) }; bar.MouseLeftButtonDown += Hold;
         side.Children.Clear(); side.Margin = new Thickness(12, 20, 12, 12); side.Width = 188;
-        var brand = Headline("Luma", 19, tone.Text); brand.TextWrapping = TextWrapping.NoWrap; brand.Margin = new Thickness(11, 0, 0, 16); side.Children.Add(brand);
+        var brand = Headline("Kinelyric", 19, tone.Text); brand.TextWrapping = TextWrapping.NoWrap; brand.Margin = new Thickness(11, 0, 0, 16); side.Children.Add(brand);
         nav = tabs.Select((name, i) =>
         {
             var text = Label(name, 14, tone.Text); text.FontWeight = i == tab ? FontWeights.SemiBold : FontWeights.Medium; var icon = Glyph(tabIcons[i], 16); icon.Width = 20;
@@ -270,7 +270,7 @@ public partial class Player
         void Open() => Import(this, new RoutedEventArgs());
         bool words = Shown.Length > 0; aside.Visibility = words && prefs.Show && cues.Length == 0 ? Visibility.Visible : Visibility.Collapsed; notice.Visibility = words && prefs.Show ? Visibility.Collapsed : Visibility.Visible; sample!.Visibility = words && prefs.Show ? Visibility.Visible : Visibility.Hidden;
         if (words && !prefs.Show) Say("Lyrics are hidden", "They stay off every screen until you show them again.", "Show lyrics", () => { prefs.Show = true; Apply(true); });
-        else if (title == "") Say("Play something", prefs.Follow == "" ? "Luma follows Spotify, YouTube Music in your browser, and other players on this PC." : $"Luma is following only {NameOf(prefs.Follow)}. Choose another player in the bottom left corner.", "Try a demo", () => PreviewSong(this, new RoutedEventArgs()));
+        else if (title == "") Say("Play something", prefs.Follow == "" ? "Kinelyric follows Spotify, YouTube Music in your browser, and other players on this PC." : $"Kinelyric is following only {NameOf(prefs.Follow)}. Choose another player in the bottom left corner.", "Try a demo", () => PreviewSong(this, new RoutedEventArgs()));
         else if (pending != null || message == "Next song") Say("Finding lyrics…", "", "", () => { });
         else if (!online) Say("Online lyrics are off", "Turn them on to look up this song, or open a lyrics file.", "Turn on", () => SetOnline(true));
         else if (message == NetworkBlocks) Say("Lyrics are blocked here", "This network blocks the lyric sites. Songs you’ve played before still work.", "Open a lyrics file", Open);
@@ -410,7 +410,7 @@ public partial class Player
             string name = screens[i].Primary ? "Main display" : "Display " + id.Replace(@"\\.\DISPLAY", ""); AutomationProperties.SetName(b, name + (on ? ", on" : ", off")); b.ToolTip = on ? "Click to leave this display out" : "Click to use this display"; Canvas.SetLeft(b, (at.X - all.X) * k + 5); Canvas.SetTop(b, (at.Y - all.Y) * k); map.Children.Add(b);
             if (all.Height > at.Height * 1.5) continue; var l = Label(name + (on ? "" : ", off"), 12, tone.Sub); l.Width = w; l.TextAlignment = TextAlignment.Center; l.TextWrapping = TextWrapping.NoWrap; Canvas.SetLeft(l, (at.X - all.X) * k + 5); Canvas.SetTop(l, (at.Bottom - all.Y) * k + 2); map.Children.Add(l);
         }
-        var wall = Group(); SwitchRow(wall, "Wallpaper", wallFailed && prefs.Wallpaper ? "Windows isn’t letting Luma draw behind the icons right now" : "Lyrics play behind your icons", prefs.Wallpaper, x => { prefs.Wallpaper = x; Soon(); }, "\uE7F4", "#1F5F6B", true);
+        var wall = Group(); SwitchRow(wall, "Wallpaper", wallFailed && prefs.Wallpaper ? "Windows isn’t letting Kinelyric draw behind the icons right now" : "Lyrics play behind your icons", prefs.Wallpaper, x => { prefs.Wallpaper = x; Soon(); }, "\uE7F4", "#1F5F6B", true);
         var choices = new UniformGrid { Rows = 1, Margin = new Thickness(12, 12, 12, 14) }; Under(wall, 64); wall.Children.Add(choices);
         void Back(string name, int n, Brush fill, UIElement? inside = null)
         {
@@ -449,14 +449,14 @@ public partial class Player
         var steps = Across(10, Quiet("0.1 s later", () => Set(shift - .1)), Quiet("Reset", () => Set(0)), Quiet("0.1 s earlier", () => Set(shift + .1))); steps.HorizontalAlignment = HorizontalAlignment.Center; steps.Margin = new Thickness(0, 0, 0, 20); g.Children.Add(steps);
         SwitchRow(g, "Keep this shift for every song", null, prefs.Remember, b => { prefs.Remember = b; prefs.Offset = b ? shift : 0; });
         SoundRows();
-        var song = Group("This song", "Some songs only have the time of each line. For those, Luma works out the words.");
+        var song = Group("This song", "Some songs only have the time of each line. For those, Kinelyric works out the words.");
         string state = clock.IsRunning ? "The demo" : title == "" ? "Nothing is playing" : cues.Length == 0 ? "No lyrics yet" : local ? "From your file" : cues.Any(x => x.Words != null) ? "Timed word by word" : "Timed line by line";
         Entry(song, title == "" ? "No song" : Said(title), state, null); LinkRow(song, "Open a lyrics file", () => { Import(this, new RoutedEventArgs()); RefreshStudio(); });
     }
     void GeneralPage()
     {
         Heading("General"); int kept = SavedCount();
-        var find = Group("Lyrics", "Luma sends the title, artist and length of what is playing, including browser media, to LRCLIB and NetEase. Lyrics it finds stay on this PC, so those songs also work offline or where the sites are blocked.");
+        var find = Group("Lyrics", "Kinelyric sends the title, artist and length of what is playing, including browser media, to LRCLIB and NetEase. Lyrics it finds stay on this PC, so those songs also work offline or where the sites are blocked.");
         SwitchRow(find, "Find lyrics online", null, online, SetOnline); SwitchRow(find, "Hide strong language", "Shows words like f*** in lyrics and song titles. English only.", prefs.Clean, x => prefs.Clean = x); Entry(find, "Saved on this PC", kept == 1 ? "1 song" : kept + " songs", kept > 0 ? Quiet("Clear", () => { ForgetSaved(); RefreshStudio(); }) : null);
         var move = Group("Animation", "Automatic follows your display, eases off on battery and simplifies the effects on slower PCs."); Entry(move, "Smoothness", null, Segments(["Automatic", "Smoothest", "Save power"], prefs.Smoothness, n => { prefs.Smoothness = n; strain = 0; Settle(); Apply(); RefreshStudio(); }));
         SwitchRow(move, "Animate the lyrics", null, prefs.Motion, b => prefs.Motion = b);
@@ -465,7 +465,7 @@ public partial class Player
         var demo = Group(); LinkRow(demo, clock.IsRunning ? "Stop the demo" : "Play the demo", () => { PreviewSong(this, new RoutedEventArgs()); Go(0); });
         LinkRow(demo, "Reset all settings", () =>
         {
-            if (MessageBox.Show(studio!, "Put every setting back to how Luma came? Saved lyrics are kept.", "Luma", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+            if (MessageBox.Show(studio!, "Put every setting back to how Kinelyric came? Saved lyrics are kept.", "Kinelyric", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
             prefs = new() { Online = online, TrayTold = true }; shift = 0; Apply(true); RefreshStudio();
         });
         saveNotice = Label("", 12, tone.Sub); page!.Children.Add(saveNotice);
@@ -530,7 +530,7 @@ public partial class Player
     }
     void GalleryTest()
     {
-        Glide.On = false; Wear(); Show(); timer.Stop(); OpenShell(); PreviewSong(this, new RoutedEventArgs()); artist = "Luma demo"; frozen = 9.75; seconds = 9.7;
+        Glide.On = false; Wear(); Show(); timer.Stop(); OpenShell(); PreviewSong(this, new RoutedEventArgs()); artist = "Kinelyric demo"; frozen = 9.75; seconds = 9.7;
         void Snapshot(string name) { studio!.UpdateLayout(); UpdateSource(); sample?.InvalidateVisual(); studio.UpdateLayout(); Picture(shell!, shell!.ActualWidth, shell.ActualHeight, name); }
         clock.Stop(); Snapshot("Now Playing"); clock.Reset(); cues = []; title = ""; Snapshot("Nothing playing");
         for (int i = 1; i < tabs.Length; i++) { Go(i); Snapshot(tabs[i]); }

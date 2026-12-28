@@ -71,7 +71,7 @@ public partial class Player : Window
         if (args.Contains("--test"))
         {
             if (!TestProviders()) return 5;
-            if (!TestUpdates()) return 9;
+            if (!TestUpdates() || !TestBringData()) return 9;
             if (!TestPace()) return 10;
             if (!TestIntroduce()) return 14;
             if (!p.TestSound()) return 15;
@@ -88,9 +88,10 @@ public partial class Player : Window
             p.Fold(null!, null!); p.Fold(null!, null!); p.Close(); return ok ? 0 : 2;
         }
         if (!FirstCopy(args.Contains("--updated"))) return 0;
+        bool renamed = BringData(DataFolder, OldDataFolder);
         // Anything unforeseen is written down and the music goes on. Something that keeps failing without a break still ends the app, rather than leaving it stuck.
         reporting = true; app.DispatcherUnhandledException += (_, e) => { Report(e.Exception); if ((DateTime.UtcNow - faultsFrom).TotalSeconds > 10) { faultsFrom = DateTime.UtcNow; faults = 0; } e.Handled = ++faults < 50; };
-        Emoji.Warm(); p.StartDesktop(); p.StartUpdates(); p.AnswerKnocks();
+        Emoji.Warm(); p.StartDesktop(); p.StartUpdates(); p.AnswerKnocks(); if (renamed) p.TellName();
         // The floating player stays unopened until it is asked for. Hiding it while Windows was still showing it left an empty window behind.
         app.MainWindow = p; app.Startup += (_, _) => { p.Draw(); p.timer.Start(); p.Apply(true); p.OpenShell(); };
         int code = app.Run(); p.FinishUpdate(); return code;
@@ -100,13 +101,13 @@ public partial class Player : Window
     internal static void Report(Exception e)
     {
         if (!reporting || (DateTime.UtcNow - reported).TotalSeconds < 5) return; reported = DateTime.UtcNow;
-        try { var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LumaLyrics"); Directory.CreateDirectory(folder); File.WriteAllText(Path.Combine(folder, "last-problem.txt"), $"Luma {Current}, {DateTime.Now:yyyy-MM-dd HH:mm:ss}{Environment.NewLine}{e}"); }
+        try { var folder = DataFolder; Directory.CreateDirectory(folder); File.WriteAllText(Path.Combine(folder, "last-problem.txt"), $"Kinelyric {Current}, {DateTime.Now:yyyy-MM-dd HH:mm:ss}{Environment.NewLine}{e}"); }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
     }
     public Player()
     {
         InitializeComponent(); FontFamily = Shape.Sans;
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("LumaLyrics/" + Current);
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Kinelyric/" + Current);
         timer.Tick += async (_, _) => { Draw(); if (clock.IsRunning || busy) return;
             string shown = spotifyTitle; SpotifyPaused();
             if (tick++ % 5 == 0 || shown != spotifyTitle) await Poll();
@@ -243,7 +244,7 @@ public partial class Player : Window
     {
         Reset(); Cover.Background = null; coverScene = null; RefreshBackdrops();
         if (clock.IsRunning) { clock.Reset(); title = artist = ""; Demo.Content = "Try a demo"; message = "Waiting for music"; tick = 0; return; }
-        title = "First light"; artist = "Luma demo"; duration = 16;
+        title = "First light"; artist = "Kinelyric demo"; duration = 16;
         cues = Parse("[00:00]A little light across the room\n[00:04]Watch the words move with the beat\n[00:08]Keep the music close\n[00:12]Let the morning find us here");
         clock.Restart(); Demo.Content = "Back to live";
     }

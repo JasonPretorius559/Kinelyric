@@ -103,7 +103,7 @@ public partial class Player
 
     // ---- saved lyrics --------------------------------------------------------------------------------------------
     record Saved(string Title, string Artist, double Duration, Cue[] Cues);
-    static readonly string LyricsFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LumaLyrics", "lyrics");
+    static readonly string LyricsFolder = Path.Combine(DataFolder, "lyrics");
     static string SavedPath(string folder, Track track) =>
         Path.Combine(folder, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(NormalizeName(track.Title) + "|" + NormalizeName(track.Artist))))[..32] + ".json");
     /// <summary>Lyrics found once are kept on this PC, so the song works again offline or on a network that blocks the lyric sites.</summary>
@@ -248,7 +248,7 @@ public partial class Player
         var lib = JsonSerializer.Deserialize<JsonElement>("""[{"trackName":"Test","artistName":"Artist","duration":181,"syncedLyrics":"[00:01]sample"}]""");
         var net = JsonSerializer.Deserialize<JsonElement>("""{"code":200,"result":{"songs":[{"name":"Test","artists":[{"name":"Artist"}],"duration":180000,"id":22}]}}""");
         var yrc = ParseYrc("[1000,900](1000,400,0)one (1400,500,0)two");
-        string folder = Path.Combine(Path.GetTempPath(), "luma-lyrics-" + Guid.NewGuid());
+        string folder = Path.Combine(Path.GetTempPath(), "kinelyric-lyrics-" + Guid.NewGuid());
         try
         {
             Keep(folder, t, yrc); Keep(folder, new Track("Unsure", "Artist", 0), yrc);

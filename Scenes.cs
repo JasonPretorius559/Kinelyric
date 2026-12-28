@@ -176,7 +176,7 @@ public partial class Player
             if (!walls.TryGetValue(screen.DeviceName, out var wall))
             {
                 if (!Step()) continue;
-                wall = new Window { Content = WallScene(), WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Background = Brushes.Black, Width = 10, Height = 10, Left = -20000, Top = -20000, Title = "Luma wallpaper" };
+                wall = new Window { Content = WallScene(), WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Background = Brushes.Black, Width = 10, Height = 10, Left = -20000, Top = -20000, Title = "Kinelyric wallpaper" };
                 walls.Add(screen.DeviceName, wall);
                 var made = new WindowInteropHelper(wall).EnsureHandle();
                 SetWindowLong(made, -16, GetWindowLong(made, -16) & ~unchecked((int)0x80C40000) | 0x40000000);
@@ -197,7 +197,7 @@ public partial class Player
     [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(System.Drawing.Point at);
     [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr hwnd, uint which);
     bool buried; DateTime dug;
-    /// <summary>Runs with the slow timer: Luma's own window rests while other windows lie over all of it.</summary>
+    /// <summary>Runs with the slow timer: Kinelyric's own window rests while other windows lie over all of it.</summary>
     void WatchWindow()
     {
         if (!ShellShown || curtain.Count > 0) { buried = curtain.Count > 0; return; }
@@ -265,7 +265,7 @@ public partial class Player
             var scene = new Vista(); scene.Lyrics.Host = this;
             scene.SizeChanged += (_, _) => { scene.Lyrics.Height = scene.ActualHeight * .44; scene.Lyrics.Margin = new Thickness(0, scene.ActualHeight * .1, 0, 0); };
             if (screen.Primary) Furnish(scene); else scene.Lyrics.Visibility = Visibility.Collapsed;
-            var w = new Window { Content = scene, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = true, ShowActivated = screen.Primary, Background = Brushes.Black, Cursor = Cursors.None, Width = 10, Height = 10, Title = "Luma lock screen", FontFamily = Shape.Sans, Foreground = Brushes.White };
+            var w = new Window { Content = scene, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = true, ShowActivated = screen.Primary, Background = Brushes.Black, Cursor = Cursors.None, Width = 10, Height = 10, Title = "Kinelyric lock screen", FontFamily = Shape.Sans, Foreground = Brushes.White };
             curtain.Add(w);
             SetWindowPos(new WindowInteropHelper(w).EnsureHandle(), new IntPtr(-1), screen.Bounds.X, screen.Bounds.Y, screen.Bounds.Width, screen.Bounds.Height, 0x10);
             w.Show();
@@ -319,7 +319,7 @@ public partial class Player
     {
         if (keys == null)
         {
-            keys = new HwndSource(new HwndSourceParameters("Luma keys") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });
+            keys = new HwndSource(new HwndSourceParameters("Kinelyric keys") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });
             keys.AddHook((IntPtr hwnd, int message, IntPtr w, IntPtr l, ref bool handled) =>
             {
                 if (message == 0x312) { handled = true; if (curtain.Count == 0 && !locked) { panel?.Close(); ShowCurtain(); } }

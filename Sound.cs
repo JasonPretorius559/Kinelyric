@@ -56,7 +56,7 @@ public partial class Player
     void SoundRows()
     {
         if (output == "") return;
-        var g = Group("Headphones and speakers", outputWireless ? "Bluetooth plays the sound a moment late, and Windows can’t say by how much, so Luma starts from a usual delay. If the words still come before the voice, raise it. If they come after, lower it. Luma remembers it for these headphones." : "Raise this if the words come before the voice, as can happen with a TV or a soundbar. Luma remembers it for this output.");
+        var g = Group("Headphones and speakers", outputWireless ? "Bluetooth plays the sound a moment late, and Windows can’t say by how much, so Kinelyric starts from a usual delay. If the words still come before the voice, raise it. If they come after, lower it. Kinelyric remembers it for these headphones." : "Raise this if the words come before the voice, as can happen with a TV or a soundbar. Kinelyric remembers it for this output.");
         string own = output; DialRow(g, outputName, Delay, 0, 600, 10, " ms", v => (prefs.Delays ??= [])[own] = v);
     }
     bool TestSound()

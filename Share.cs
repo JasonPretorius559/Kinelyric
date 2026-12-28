@@ -48,7 +48,7 @@ sealed unsafe class Sheet : IDisposable
 
     public Sheet(Area bounds)
     {
-        window = new Window { Content = canvas, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Background = Brushes.Transparent, Width = 10, Height = 10, Left = -20000, Top = -20000, Title = "Luma words" };
+        window = new Window { Content = canvas, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Background = Brushes.Transparent, Width = 10, Height = 10, Left = -20000, Top = -20000, Title = "Kinelyric words" };
         try
         {
             handle = new WindowInteropHelper(window).EnsureHandle(); HwndSource.FromHwnd(handle).CompositionTarget.BackgroundColor = Colors.Transparent;
@@ -175,7 +175,7 @@ public partial class Player
             return (places, new(start.X, start.Y, x + wide, high));
         }
     }
-    /// <summary>The words in Luma's own window join in while the page stands still. During a change of page or size the window draws them itself.</summary>
+    /// <summary>The words in Kinelyric's own window join in while the page stands still. During a change of page or size the window draws them itself.</summary>
     Wanted? StageWanted()
     {
         if (!ShellShown || buried || Deep || tab != 0 || shell == null || sample is not { IsVisible: true } view || view.ActualWidth < 40 || view.ActualHeight < 40) { stageAt = ""; return null; }
@@ -198,7 +198,7 @@ public partial class Player
         foreach (var own in part.Own) { own.Host = this; own.Fresh = true; own.Redraw(); }
         sheet!.Remove(part);
     }
-    /// <summary>Called right before the page or the size of Luma's window changes.</summary>
+    /// <summary>Called right before the page or the size of Kinelyric's window changes.</summary>
     void DropStage() { stageAt = ""; if (SheetParts.FirstOrDefault(x => x.Words.Sample) is { } part) try { TakeOff(part); } catch (Exception) { Sheet.Works = false; DropSheet(); } }
     void DropSheet()
     {

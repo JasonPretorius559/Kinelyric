@@ -15,7 +15,7 @@ using Windows.Media.Control;
 
 namespace Luma;
 
-/// <summary>Which player Luma follows, and the button in the corner of the window that chooses it.</summary>
+/// <summary>Which player Kinelyric follows, and the button in the corner of the window that chooses it.</summary>
 public partial class Player
 {
     const string YouTubeMusic = "YouTube Music";
@@ -78,7 +78,7 @@ public partial class Player
         playerName = Label("", 13, tone.Text, true); playerState = Label("", 11.5, tone.Sub); foreach (var x in new[] { playerName, playerState }) { x.TextWrapping = TextWrapping.NoWrap; x.TextTrimming = TextTrimming.CharacterEllipsis; x.Width = 104; }
         var text = new StackPanel(); text.Children.Add(playerName); text.Children.Add(playerState);
         playerText = Across(6, text, Glyph("\uE70E", 10, tone.Sub)); var b = playerButton = Flat(Across(11, playerIcon, playerText), OpenPlayers, tone.Fill, tone.Text, 10, 48);
-        b.HorizontalContentAlignment = HorizontalAlignment.Left; b.VerticalAlignment = VerticalAlignment.Bottom; b.Margin = new Thickness(12, 0, 12, 14); AutomationProperties.SetHelpText(b, "Chooses the player Luma follows"); return b;
+        b.HorizontalContentAlignment = HorizontalAlignment.Left; b.VerticalAlignment = VerticalAlignment.Bottom; b.Margin = new Thickness(12, 0, 12, 14); AutomationProperties.SetHelpText(b, "Chooses the player Kinelyric follows"); return b;
     }
     void ShowPlayer()
     {
@@ -87,7 +87,7 @@ public partial class Player
         string state = clock.IsRunning ? "Playing the demo" : title == "" ? "Waiting for music" : playing ? "Playing" : "Paused";
         // Called ten times a second, so nothing is touched until something is different.
         string all = id + "|" + name + "|" + state; if (all == playerShown) return; playerShown = all;
-        playerIcon.Child = Badge(id, 22, tone.Text); playerName.Text = name; playerState.Text = state; AutomationProperties.SetName(playerButton, $"Player: {name}, {state}"); playerButton.ToolTip = narrow ? $"{name} · {state}" : "Choose which player Luma follows";
+        playerIcon.Child = Badge(id, 22, tone.Text); playerName.Text = name; playerState.Text = state; AutomationProperties.SetName(playerButton, $"Player: {name}, {state}"); playerButton.ToolTip = narrow ? $"{name} · {state}" : "Choose which player Kinelyric follows";
     }
     void OpenPlayers()
     {

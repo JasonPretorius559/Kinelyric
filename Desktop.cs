@@ -70,7 +70,7 @@ public partial class Player
         public Dictionary<string, double> Delays { get; set; } = [];
         public HashSet<string> Pinned { get; set; } = ["Lines", "Sweep", "Tide"];
     }
-    string SettingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LumaLyrics", "settings.json");
+    string SettingsPath = Path.Combine(DataFolder, "settings.json");
     Preferences prefs = new();
     readonly Stopwatch sincePoll = Stopwatch.StartNew();
     bool playing, desktop, held;
@@ -174,7 +174,7 @@ public partial class Player
         desktop = true; shift = prefs.Remember ? prefs.Offset : 0;
         saveTimer.Tick += (_, _) => SaveSettings();
         timer.Tick += (_, _) => { Tune(); WatchWindow(); WatchWalls(); WatchCurtain(); Compose(); Pace(); };
-        tray = new Forms.NotifyIcon { Icon = AppIcon(), Text = "Luma Lyrics", Visible = true };
+        tray = new Forms.NotifyIcon { Icon = AppIcon(), Text = "Kinelyric", Visible = true };
         tray.MouseClick += (_, e) => { if (e.Button is Forms.MouseButtons.Left or Forms.MouseButtons.Right) TogglePanel(); };
         ListenForKeys(); FollowSound();
         tray.BalloonTipClicked += (_, _) => OpenLuma();
@@ -226,7 +226,7 @@ public partial class Player
     int drawnBefore;
     int DesktopTest()
     {
-        SettingsPath = Path.Combine(Path.GetTempPath(), "luma-test-" + Guid.NewGuid() + ".json");
+        SettingsPath = Path.Combine(Path.GetTempPath(), "kinelyric-test-" + Guid.NewGuid() + ".json");
         try
         {
             StartDesktop(); Show(); timer.Stop();
@@ -269,20 +269,20 @@ public partial class Player
         finally { Leave(); File.Delete(SettingsPath); }
     }
     void RestorePlayer() { if (studio != null) { if (studio.WindowState == WindowState.Minimized) studio.WindowState = WindowState.Normal; studio.Activate(); return; } Show(); WindowState = WindowState.Normal; Activate(); }
-    /// <summary>Takes everything of Luma's off the desktop, and keeps it off until it is turned on again.</summary>
+    /// <summary>Takes everything of Kinelyric's off the desktop, and keeps it off until it is turned on again.</summary>
     void ResetDesktop()
     {
         prefs.Wallpaper = prefs.Overlay = false;
         DropCurtain(false); Apply(true); RefreshStudio(); RepaintDesktop(); SaveSettings();
     }
     bool leaving, fromGallery;
-    /// <summary>Closing a window leaves Luma running in the notification area. Only Exit, an update or Windows shutting down ends it.</summary>
+    /// <summary>Closing a window leaves Kinelyric running in the notification area. Only Exit, an update or Windows shutting down ends it.</summary>
     void Tuck()
     {
         Hide(); Pace();
         if (prefs.TrayTold) return;
         prefs.TrayTold = true; saveTimer.Stop(); saveTimer.Start();
-        tray?.ShowBalloonTip(6000, "Luma is still running", "Click its icon by the clock to open it or to exit.", Forms.ToolTipIcon.None);
+        tray?.ShowBalloonTip(6000, "Kinelyric is still running", "Click its icon by the clock to open it or to exit.", Forms.ToolTipIcon.None);
     }
     void Leave() { leaving = true; Close(); }
     /// <summary>Brings back whichever window was closed last.</summary>

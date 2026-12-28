@@ -39,7 +39,7 @@ public partial class Player
     {
         if (clock.IsRunning) seconds = clock.Elapsed.TotalSeconds % duration;
         var rows = Shown; bool lyrics = rows.Length > 0;
-        Song.Text = title == "" ? "Luma Lyrics" : Said(title);
+        Song.Text = title == "" ? "Kinelyric" : Said(title);
         Artist.Text = title == "" ? "Windows media" : artist == "" ? "Now playing" : Said(artist);
         int i = Array.FindLastIndex(rows, c => c.Time <= Within(rows, seconds - Lag + shift));
         Previous.Visibility = lyrics && !mini ? Visibility.Visible : Visibility.Collapsed;

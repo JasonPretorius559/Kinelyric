@@ -23,7 +23,7 @@ public partial class Player
         var body = new StackPanel();
         panel = new Window
         {
-            Title = "Luma panel", WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true, ResizeMode = ResizeMode.NoResize, Width = 344, SizeToContent = SizeToContent.Height, FontFamily = Shape.Sans, UseLayoutRounding = true, Left = -20000, Top = -20000,
+            Title = "Kinelyric panel", WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true, ResizeMode = ResizeMode.NoResize, Width = 344, SizeToContent = SizeToContent.Height, FontFamily = Shape.Sans, UseLayoutRounding = true, Left = -20000, Top = -20000,
             Content = new Border { Child = body, Margin = new Thickness(8), Padding = new Thickness(13), CornerRadius = Cut(27), Background = Brush(worn.Classic ? "#F0142A33" : "#F5" + Glassy.Side[3..]), BorderBrush = Brush("#33FFFFFF"), BorderThickness = new Thickness(1) }
         };
         FillPanel(body);
@@ -69,9 +69,9 @@ public partial class Player
         if (!prefs.Show) { var show = Flat("Show lyrics", () => Change(() => prefs.Show = true), "#26FFFFFF", "#FFFFFF", 14, 44); show.Margin = new Thickness(0, 5, 0, 0); body.Children.Add(show); }
         Button Wide(string text, Action run) { var b = Flat(text, () => { panel?.Close(); run(); }, "#26FFFFFF", "#FFFFFF", 14, 44); b.Margin = new Thickness(0, 5, 0, 0); return b; }
         if (staged != null) body.Children.Add(Wide($"Restart to update to {staged.Version}", RestartToUpdate));
-        body.Children.Add(Wide("Open Luma", OpenLuma));
+        body.Children.Add(Wide("Open Kinelyric", OpenLuma));
         Button Small(string code, string text, Action run) { var b = Flat(Across(8, Glyph(code, 15, "#FFFFFF"), Label(text, 13)), () => { panel?.Close(); run(); }, "#00FFFFFF", "#FFFFFF", 11, 40); b.Padding = new Thickness(9, 0, 9, 0); AutomationProperties.SetName(b, text); return b; }
-        var foot = new DockPanel { Margin = new Thickness(0, 5, 0, -4), LastChildFill = false }; var exit = Small("\uE7E8", "Exit Luma", Leave); DockPanel.SetDock(exit, Dock.Right); foot.Children.Add(exit); foot.Children.Add(Small("\uE7A7", "Reset desktop", ResetDesktop)); body.Children.Add(foot);
+        var foot = new DockPanel { Margin = new Thickness(0, 5, 0, -4), LastChildFill = false }; var exit = Small("\uE7E8", "Exit Kinelyric", Leave); DockPanel.SetDock(exit, Dock.Right); foot.Children.Add(exit); foot.Children.Add(Small("\uE7A7", "Reset desktop", ResetDesktop)); body.Children.Add(foot);
         tone = was;
     }
     /// <summary>Why no lyrics can be seen right now, or nothing when they can.</summary>

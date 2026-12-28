@@ -1,7 +1,7 @@
 name: Build and release
 
-# Every push to main is built and tested. When <Version> in LumaLyrics.csproj has no release yet, one is published,
-# and running copies of Luma pick it up.
+# Every push to main is built and tested. When <Version> in Kinelyric.csproj has no release yet, one is published,
+# and running copies of Kinelyric pick it up.
 on:
   push:
     branches: [main]
@@ -35,25 +35,25 @@ jobs:
       - id: version
         shell: pwsh
         run: |
-          $version = ([xml](Get-Content LumaLyrics.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $version = ([xml](Get-Content Kinelyric.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Version '$version' is not in the form 1.2.3" }
           "version=$version" >> $env:GITHUB_OUTPUT
-      - run: dotnet publish LumaLyrics.csproj -c Release -r win-${{ matrix.arch }} -o out
+      - run: dotnet publish Kinelyric.csproj -c Release -r win-${{ matrix.arch }} -o out
       - name: Check the released file
         shell: pwsh
         run: |
-          function Test-Luma($name, $arguments) {
-            $p = Start-Process out\LumaLyrics.exe -ArgumentList $arguments -PassThru
+          function Test-App($name, $arguments) {
+            $p = Start-Process out\Kinelyric.exe -ArgumentList $arguments -PassThru
             if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "$name did not finish" }
             if ($p.ExitCode -ne 0) { throw "$name failed with code $($p.ExitCode)" }
             "$name passed"
           }
-          Test-Luma 'Start-up check' '--health ${{ steps.version.outputs.version }}'
-          Test-Luma 'Tests' '--test'
-          Test-Luma 'Desktop tests' '--desktop-test'
+          Test-App 'Start-up check' '--health ${{ steps.version.outputs.version }}'
+          Test-App 'Tests' '--test'
+          Test-App 'Desktop tests' '--desktop-test'
           # Windows can hold on to a program for a moment after it has closed.
           for ($try = 1; ; $try++) {
-            try { Copy-Item out\LumaLyrics.exe LumaLyrics-${{ matrix.arch }}.exe -ErrorAction Stop; break }
+            try { Copy-Item out\Kinelyric.exe Kinelyric-${{ matrix.arch }}.exe -ErrorAction Stop; break }
             catch { if ($try -ge 10) { throw }; Start-Sleep 3 }
           }
       # Only reported: a lyric site being down is no reason to hold back a release.
@@ -61,13 +61,13 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          $p = Start-Process out\LumaLyrics.exe -ArgumentList "--lookup $pwd\lookup.txt" -PassThru
+          $p = Start-Process out\Kinelyric.exe -ArgumentList "--lookup $pwd\lookup.txt" -PassThru
           if (-not $p.WaitForExit(330000)) { $p.Kill(); throw 'Lookup did not finish' }
           Get-Content lookup.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: LumaLyrics-${{ matrix.arch }}
-          path: LumaLyrics-${{ matrix.arch }}.exe
+          name: Kinelyric-${{ matrix.arch }}
+          path: Kinelyric-${{ matrix.arch }}.exe
           compression-level: 0
           retention-days: 7
 
@@ -90,4 +90,7 @@ jobs:
         with:
           merge-multiple: true
       - if: steps.exists.outputs.publish
-        run: gh release create "$TAG" LumaLyrics-x64.exe LumaLyrics-arm64.exe --target "$GITHUB_SHA" --title "Luma Lyrics ${TAG#v}" --generate-notes
+        run: |
+          # Copies from before version 3, when the app was called Luma Lyrics, update from files with that name.
+          for arch in x64 arm64; do cp "Kinelyric-$arch.exe" "LumaLyrics-$arch.exe"; done
+          gh release create "$TAG" Kinelyric-x64.exe Kinelyric-arm64.exe LumaLyrics-x64.exe LumaLyrics-arm64.exe --target "$GITHUB_SHA" --title "Kinelyric ${TAG#v}" --generate-notes

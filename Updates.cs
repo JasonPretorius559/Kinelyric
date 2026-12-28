@@ -17,16 +17,18 @@ namespace Luma;
 
 /// <summary>
 /// Updates from this project's GitHub releases. A new version is downloaded beside the app, checked against the SHA-256 GitHub
-/// publishes for it, started once out of sight, and only then swapped in when Luma closes.
+/// publishes for it, started once out of sight, and only then swapped in when Kinelyric closes.
 /// </summary>
 public partial class Player
 {
-    const string Repository = "JasonPretorius559/LumaLyrics";
+    // The number stays the same whatever the project is called. It was LumaLyrics up to version 2.8, and copies from then only take files with that name from that address.
+    const string Releases = "https://api.github.com/repositories/1508722883/releases/latest";
+    static readonly string[] Sources = ["https://github.com/JasonPretorius559/Kinelyric/releases/download/", "https://github.com/JasonPretorius559/LumaLyrics/releases/download/"];
     static readonly Version Current = Normal(typeof(Player).Assembly.GetName().Version ?? new Version(1, 0, 0));
     static Version Normal(Version v) => new(v.Major, Math.Max(0, v.Minor), Math.Max(0, v.Build));
     // Only the released single file updates itself. A development build has its library next to it and is left alone.
     static bool Released => Environment.ProcessPath is { } path && path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
-        !File.Exists(Path.Combine(AppContext.BaseDirectory, "LumaLyrics.dll"));
+        !File.Exists(Path.Combine(AppContext.BaseDirectory, "Kinelyric.dll"));
     static string AppFile => Environment.ProcessPath!;
     static string StagedFile => Path.ChangeExtension(AppFile, ".update.exe");
     static string OldFile => Path.ChangeExtension(AppFile, ".old.exe");
@@ -46,7 +48,7 @@ public partial class Player
             if (x.GetProperty("name").GetString() != asset) continue;
             string url = x.GetProperty("browser_download_url").GetString() ?? "", digest = x.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString()! : "";
             long size = x.GetProperty("size").GetInt64();
-            if (!url.StartsWith($"https://github.com/{Repository}/releases/download/", StringComparison.Ordinal) || !Regex.IsMatch(digest, "^sha256:[0-9a-f]{64}$") || size is < 1_000_000 or > 400_000_000) return null;
+            if (!Sources.Any(s => url.StartsWith(s, StringComparison.Ordinal)) || !Regex.IsMatch(digest, "^sha256:[0-9a-f]{64}$") || size is < 1_000_000 or > 400_000_000) return null;
             return new(Normal(version), url, digest[7..], size);
         }
         return null;
@@ -101,9 +103,9 @@ public partial class Player
         {
             if (asked) Noted("Checking for updates…");
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("LumaLyrics/" + Current);
-            string asset = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "LumaLyrics-arm64.exe" : "LumaLyrics-x64.exe";
-            var update = ReadRelease(await client.GetStringAsync($"https://api.github.com/repos/{Repository}/releases/latest"), Current, asset);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Kinelyric/" + Current);
+            string asset = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "Kinelyric-arm64.exe" : "Kinelyric-x64.exe";
+            var update = ReadRelease(await client.GetStringAsync(Releases), Current, asset);
             if (update == null) { try { File.Delete(StagedFile); } catch (Exception) { } Noted($"Version {Current} is up to date"); return; }
             if (!asked && Metered()) { Noted($"Version {update.Version} is available. It will download on an unmetered connection."); return; }
             if (!await Task.Run(() => Genuine(StagedFile, update)))
@@ -115,12 +117,12 @@ public partial class Player
                 await using (var file = File.Create(StagedFile)) await response.Content.CopyToAsync(file, limit.Token);
                 if (!await Task.Run(() => Genuine(StagedFile, update))) { File.Delete(StagedFile); Noted("The download did not match its checksum, so it was discarded"); return; }
             }
-            if (!await Healthy(StagedFile, update.Version)) { File.Delete(StagedFile); Noted($"Version {update.Version} does not start on this PC, so Luma stayed on {Current}"); return; }
-            staged = update; Noted($"Version {update.Version} is ready. It installs when you exit Luma.");
-            tray?.ShowBalloonTip(6000, $"Luma {update.Version} is ready", "Click Luma's icon by the clock and choose Restart to update, or it installs when you exit.", System.Windows.Forms.ToolTipIcon.None);
+            if (!await Healthy(StagedFile, update.Version)) { File.Delete(StagedFile); Noted($"Version {update.Version} does not start on this PC, so Kinelyric stayed on {Current}"); return; }
+            staged = update; Noted($"Version {update.Version} is ready. It installs when you exit Kinelyric.");
+            tray?.ShowBalloonTip(6000, $"Kinelyric {update.Version} is ready", "Click Kinelyric's icon by the clock and choose Restart to update, or it installs when you exit.", System.Windows.Forms.ToolTipIcon.None);
         }
-        catch (UnauthorizedAccessException) { Noted("Luma can't write to its own folder. Move it somewhere like Documents to get updates."); }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException or JsonException or KeyNotFoundException or InvalidOperationException or System.ComponentModel.Win32Exception) { Noted("Couldn't update just now. Luma will try again later."); }
+        catch (UnauthorizedAccessException) { Noted("Kinelyric can't write to its own folder. Move it somewhere like Documents to get updates."); }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException or JsonException or KeyNotFoundException or InvalidOperationException or System.ComponentModel.Win32Exception) { Noted("Couldn't update just now. Kinelyric will try again later."); }
         finally { updating = false; }
     }
     void RestartToUpdate() { restarting = true; Leave(); }
@@ -140,6 +142,7 @@ public partial class Player
     /// <summary>Two copies would fight over the wallpaper and settings, so a second start shows the first one instead.</summary>
     static bool FirstCopy(bool wait)
     {
+        // These keep the first name, so a copy from before the change and one from after it don't run side by side.
         single = new Mutex(false, "LumaLyrics.Running"); knock = new EventWaitHandle(false, EventResetMode.AutoReset, "LumaLyrics.Show");
         bool mine; try { mine = single.WaitOne(wait ? 15000 : 0); } catch (AbandonedMutexException) { mine = true; }
         if (!mine) knock.Set();
@@ -149,14 +152,15 @@ public partial class Player
 
     static bool TestUpdates()
     {
-        string hash = new('a', 64), good = $"https://github.com/{Repository}/releases/download/v2.0.0/LumaLyrics-x64.exe";
-        string Release(string tag, string url, string digest, string extra = "false") => $$"""{"draft":false,"prerelease":{{extra}},"tag_name":"{{tag}}","assets":[{"name":"LumaLyrics-x64.exe","size":70000000,"digest":{{digest}},"browser_download_url":"{{url}}"}]}""";
-        Update? Read(string json, string asset = "LumaLyrics-x64.exe") => ReadRelease(json, new(1, 9, 0), asset);
+        string hash = new('a', 64), good = Sources[0] + "v2.0.0/Kinelyric-x64.exe";
+        string Release(string tag, string url, string digest, string extra = "false") => $$"""{"draft":false,"prerelease":{{extra}},"tag_name":"{{tag}}","assets":[{"name":"Kinelyric-x64.exe","size":70000000,"digest":{{digest}},"browser_download_url":"{{url}}"}]}""";
+        Update? Read(string json, string asset = "Kinelyric-x64.exe") => ReadRelease(json, new(1, 9, 0), asset);
         string sum = $"\"sha256:{hash}\"";
         if (Read(Release("v2.0.0", good, sum)) is not { } found || found.Version != new Version(2, 0, 0) || found.Sha256 != hash) return false;
         if (Read(Release("v1.9.0", good, sum)) != null || Read(Release("v1.10.0", good, sum)) == null || Read(Release("v2.0.0", good, sum, "true")) != null) return false;
-        if (Read(Release("v2.0.0", "https://example.com/LumaLyrics-x64.exe", sum)) != null || Read(Release("v2.0.0", good, "null")) != null || Read(Release("v2.0.0", good, sum), "LumaLyrics-arm64.exe") != null) return false;
-        string folder = Directory.CreateTempSubdirectory("luma-test-").FullName, app = Path.Combine(folder, "app"), next = Path.Combine(folder, "next"), old = Path.Combine(folder, "old");
+        if (Read(Release("v2.0.0", "https://example.com/Kinelyric-x64.exe", sum)) != null || Read(Release("v2.0.0", good, "null")) != null || Read(Release("v2.0.0", good, sum), "Kinelyric-arm64.exe") != null) return false;
+        if (Read(Release("v2.0.0", Sources[1] + "v2.0.0/Kinelyric-x64.exe", sum)) == null) return false;
+        string folder = Directory.CreateTempSubdirectory("kinelyric-test-").FullName, app = Path.Combine(folder, "app"), next = Path.Combine(folder, "next"), old = Path.Combine(folder, "old");
         try
         {
             File.WriteAllText(app, "1"); File.WriteAllText(next, "2"); File.WriteAllText(old, "0");
