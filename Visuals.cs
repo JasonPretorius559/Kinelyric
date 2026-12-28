@@ -14,18 +14,6 @@ public partial class Player
 {
     static readonly Cue[] Samples = Parse("[00:00]A little light across the room\n[00:04]Watch the words move with the beat\n[00:08]Keep the music close\n[00:12]Let the morning find us here");
     static readonly Stopwatch motion = Stopwatch.StartNew();
-    /// <summary>The longest a word is expected to be sung for, in seconds.</summary>
-    static double Pace(string word) => word.Trim().Sum(x => x is >= '\u2E80' and <= '\u9FFF' ? .25 : .06) + .2;
-    static Word[] Timings(Cue c, double end)
-    {
-        if (c.Words is { Length: > 0 }) return c.Words.Where(x => !string.IsNullOrWhiteSpace(x.Text)).ToArray();
-        var parts = Regex.Matches(c.Text, @"[\u2E80-\u9FFF]{1,2}[\u3001\u3002]?\s*|[^\s\u2E80-\u9FFF]+\s*").Select(x => x.Value).ToArray();
-        // The next line often starts long after this one has been sung, so words keep a natural singing pace instead of filling the gap.
-        var pace = parts.Select(Pace).ToArray();
-        double total = pace.Sum(), fit = Math.Min(1, (end - c.Time) * .92 / Math.Max(.01, total)), at = c.Time;
-        return parts.Select((x, i) => { double start = at; at += pace[i] * fit; return new Word(start, x); }).ToArray();
-    }
-
     /// <summary>One lyric line with its word timings and the time the next line begins.</summary>
     sealed record Row(int Index, double Time, double End, Word[] Words, int Voice);
     readonly ConditionalWeakTable<Cue, Row> timedRows = new();

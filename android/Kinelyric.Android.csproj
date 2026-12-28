@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<OutputType>Exe</OutputType>
+<TargetFramework>net10.0-android36.0</TargetFramework>
+<SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+<AssemblyName>Kinelyric</AssemblyName>
+<RootNamespace>Luma</RootNamespace>
+<Nullable>enable</Nullable>
+<ApplicationId>io.github.jasonpretorius559.kinelyric</ApplicationId>
+<!-- Android tells versions apart by the whole number. -->
+<ApplicationVersion>1</ApplicationVersion>
+<ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+<AndroidPackageFormat>apk</AndroidPackageFormat>
+<RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == ''">android-arm64;android-x64</RuntimeIdentifiers>
+<!-- The saved lyrics and the answers of the lyric sites are read into records. -->
+<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+</PropertyGroup>
+<!-- The parts that are the same on Windows. -->
+<ItemGroup>
+<Compile Include="..\Clean.cs;..\Cues.cs;..\Ease.cs;..\Lyrics.cs;..\Sites.cs;..\Timings.cs;..\Voices.cs;..\Wardrobe.cs" LinkBase="Shared"/>
+<AndroidAsset Include="..\fonts\*.ttf" Link="Assets\fonts\%(Filename)%(Extension)"/>
+<AndroidAsset Include="..\fonts\OFL*.txt" Link="Assets\fonts\%(Filename)%(Extension)"/>
+</ItemGroup>
+</Project>

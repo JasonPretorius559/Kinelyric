@@ -38,25 +38,12 @@ public partial class Player
     }
 
     // ---- players -------------------------------------------------------------------------------------------------
-    string album = "", youTubeMusicIn = ""; DateTime soughtYouTubeMusic;
+    string album = "";
     static bool Has(string id, params string[] names) => names.Any(x => id.Contains(x, StringComparison.OrdinalIgnoreCase));
     static bool IsSpotify(string id) => Has(id, "Spotify");
     /// <summary>The site opened or installed as an app, whose name Windows cuts short, or one of the desktop apps made around it.</summary>
-    static bool IsYouTubeMusic(string id) => Has(id, "music.yout", "cinhimbnkk", "youtube-music", "youtubemusic", "youtube music", "ytmdesktop");
-    static bool IsBrowser(string id) => IsYouTubeMusic(id) || Has(id, "Chrome", "MSEdge", "Firefox", "308046B0AF4A39CB", "Brave", "Opera", "Vivaldi", "Chromium");
-    /// <summary>In an ordinary tab only the window's caption says that it is YouTube Music. Once seen, it counts until another player takes over.</summary>
-    void FindYouTubeMusic()
-    {
-        string id = watched?.SourceAppUserModelId ?? ""; if (id == "") return; if (youTubeMusicIn != "" && youTubeMusicIn != id) youTubeMusicIn = "";
-        if (youTubeMusicIn == id || !IsBrowser(id)) return; if (IsYouTubeMusic(id)) { youTubeMusicIn = id; return; }
-        if ((DateTime.UtcNow - soughtYouTubeMusic).TotalSeconds < 2) return; soughtYouTubeMusic = DateTime.UtcNow;
-        EnumWindows((window, _) =>
-        {
-            caption.Clear(); if (!IsWindowVisible(window) || GetWindowText(window, caption, 512) == 0) return true; string text = caption.ToString();
-            if (!text.Contains("YouTube Music", StringComparison.Ordinal) || title != "" && !text.Contains(title, StringComparison.OrdinalIgnoreCase)) return true;
-            youTubeMusicIn = id; return false;
-        }, IntPtr.Zero);
-    }
+    static bool IsYouTubeMusic(string id) => Has(id, "music.yout", "youtube.music", "cinhimbnkk", "youtube-music", "youtubemusic", "youtube music", "ytmdesktop");
+    static bool IsBrowser(string id) => IsYouTubeMusic(id) || Has(id, "Chrome", "MSEdge", "Firefox", "308046B0AF4A39CB", "Brave", "Opera", "Vivaldi", "Chromium", "android.youtube");
     /// <summary>YouTube Music reports its adverts like songs, but without an album. Nothing this short in a browser is worth asking the lyric sites about.</summary>
     static bool ShortClip(string id, string album, double length) => IsBrowser(id) && album == "" && length is > 0 and <= 65;
     static Cue[] ParseYrc(string text) =>
@@ -138,13 +125,6 @@ public partial class Player
         try { foreach (var file in Directory.GetFiles(LyricsFolder, "*.json")) File.Delete(file); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
-    /// <summary>Moving from a network that blocks the sites to one that doesn't should not need a restart.</summary>
-    void NetworkChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(async () =>
-    {
-        await Task.Delay(3000);
-        if (online && !exiting && pending == null && cues.Length == 0 && title != "" && !local && !clock.IsRunning) Lookup();
-    }));
-
     static long[] SongIds(JsonElement data, Track track)
     {
         if (data.GetProperty("code").GetInt32() != 200) throw new HttpRequestException();
@@ -237,7 +217,6 @@ public partial class Player
             Matches(new("Song (feat. B)", "A, B & C", 200), "Song", "A", 202) && Matches(new("Song", "Simon & Garfunkel", 200), "Song", "Simon & Garfunkel", 200) && !Matches(new("Song", "A", 200), "Song (Remix)", "A", 200) && !Matches(new("Song", "A & B", 200), "Song", "C & D", 200) &&
             Asked(new("Rick Astley - Never Gonna Give You Up (Official Video)", "RickAstleyVEVO", 213), true).Contains(new Track("Never Gonna Give You Up", "Rick Astley", 213)) && Asked(new("Song - Live", "A", 200), false).Length == 1 &&
             ShortClip("Chrome", "", 30) && !ShortClip("Chrome", "Album", 30) && !ShortClip("Chrome", "", 200) && !ShortClip("Spotify.exe", "", 30) &&
-            Follows("", "x") && Follows("Spotify", "Spotify.exe") && !Follows("Spotify", "Chrome") && Follows(YouTubeMusic, "MSEdge") && !Follows(YouTubeMusic, "vlc.exe") && Follows("vlc.exe", "vlc.exe") &&
             IsYouTubeMusic("Chrome.music.youtcom_/watch.prof.Default") && !IsYouTubeMusic("Chrome") && IsBrowser("Chrome") && !IsBrowser("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify");
     }
 

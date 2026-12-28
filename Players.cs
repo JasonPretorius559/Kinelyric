@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -19,6 +20,29 @@ namespace Luma;
 public partial class Player
 {
     const string YouTubeMusic = "YouTube Music";
+    string youTubeMusicIn = ""; DateTime soughtYouTubeMusic;
+    /// <summary>In an ordinary tab only the window's caption says that it is YouTube Music. Once seen, it counts until another player takes over.</summary>
+    void FindYouTubeMusic()
+    {
+        string id = watched?.SourceAppUserModelId ?? ""; if (id == "") return; if (youTubeMusicIn != "" && youTubeMusicIn != id) youTubeMusicIn = "";
+        if (youTubeMusicIn == id || !IsBrowser(id)) return; if (IsYouTubeMusic(id)) { youTubeMusicIn = id; return; }
+        if ((DateTime.UtcNow - soughtYouTubeMusic).TotalSeconds < 2) return; soughtYouTubeMusic = DateTime.UtcNow;
+        EnumWindows((window, _) =>
+        {
+            caption.Clear(); if (!IsWindowVisible(window) || GetWindowText(window, caption, 512) == 0) return true; string text = caption.ToString();
+            if (!text.Contains("YouTube Music", StringComparison.Ordinal) || title != "" && !text.Contains(title, StringComparison.OrdinalIgnoreCase)) return true;
+            youTubeMusicIn = id; return false;
+        }, IntPtr.Zero);
+    }
+    /// <summary>Moving from a network that blocks the sites to one that doesn't should not need a restart.</summary>
+    void NetworkChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(async () =>
+    {
+        await Task.Delay(3000);
+        if (online && !exiting && pending == null && cues.Length == 0 && title != "" && !local && !clock.IsRunning) Lookup();
+    }));
+    static bool TestFollows() =>
+            Follows("", "x") && Follows("Spotify", "Spotify.exe") && !Follows("Spotify", "Chrome") && Follows(YouTubeMusic, "MSEdge") && !Follows(YouTubeMusic, "vlc.exe") && Follows("vlc.exe", "vlc.exe");
+
     /// <summary>Whether a player that Windows knows is the one chosen. A tab in the background can't be told from any other, so YouTube Music stands for whatever a browser plays.</summary>
     static bool Follows(string chosen, string id) => chosen switch { "" => true, "Spotify" => IsSpotify(id), YouTubeMusic => IsBrowser(id), _ => id == chosen };
     /// <summary>The player whose song is showing, also while Windows is between two answers about it.</summary>

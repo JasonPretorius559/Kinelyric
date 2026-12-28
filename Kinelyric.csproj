@@ -16,6 +16,8 @@
 <TieredPGO>true</TieredPGO>
 </PropertyGroup>
 <ItemGroup><Resource Include="fonts\*.ttf"/></ItemGroup>
+<!-- The Android app has a project of its own. -->
+<ItemGroup><Compile Remove="android\**"/><None Remove="android\**"/></ItemGroup>
 <!-- A release is one file that needs nothing installed. -->
 <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
 <SelfContained>true</SelfContained>

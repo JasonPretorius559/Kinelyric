@@ -101,6 +101,10 @@ Lyrics that are found, and files you open while their song is playing, are saved
 - **Make a theme**, on the same page, starts from the one you are wearing. Share it as a short code or a file; the other person chooses **Paste a code** or **Open a file**.
 - **Your year** counts the songs you play for half a minute or longer and the words sung in them, and makes a picture to share. The count is one file per year in `%LOCALAPPDATA%\Kinelyric`, never sent anywhere. You can clear it or turn it off on that page.
 
+## Android
+
+A first test version for phones lives in [`android`](android). It follows the song in Spotify, YouTube Music and other players, finds lyrics on the same sites, and has three looks (Lines, Poster and Fisheye) and all the themes. Android shows an app what is playing only once you give it notification access; Kinelyric doesn't read the notifications. It isn't in the releases yet. To build it you need .NET 10 with `dotnet workload install android`, then `dotnet build android/Kinelyric.Android.csproj -c Release`.
+
 ## Wallpaper and lock screen
 
 Both are under **Desktop** and in the panel that opens from Kinelyric's icon beside the clock. Click a display's picture to use it or leave it out.
