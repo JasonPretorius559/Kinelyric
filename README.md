@@ -14,7 +14,7 @@ Up to version 2.8 this app was called Luma Lyrics. Copies from then update to Ki
 
 ## Try it
 
-1. Download `Kinelyric-x64.exe` from the [latest release](https://github.com/JasonPretorius559/LumaLyrics/releases/latest), or `Kinelyric-arm64.exe` for a PC with a Snapdragon or other ARM processor. It runs on Windows 10 version 2004 or later and needs nothing installed.
+1. Download `Kinelyric-x64.exe` from the [latest release](https://github.com/JasonPretorius559/Kinelyric/releases/latest), or `Kinelyric-arm64.exe` for a PC with a Snapdragon or other ARM processor. It runs on Windows 10 version 2004 or later and needs nothing installed.
 2. Put it in a folder of your own, such as Documents, and open it. The file is not code-signed, so Windows may ask you to confirm the first time.
 3. Play something in Spotify or YouTube Music. **Now Playing** shows the lyrics; with nothing on, **Try a demo** plays a sample. A song without lyrics plays its own name, artist and album in the same look.
 4. Pick what it is made of under **Themes** and how the words move under **Looks**, and put them behind your icons or over your apps under **Desktop**.
