@@ -108,7 +108,7 @@ public partial class Player
         if (!desktop) return;
         try
         {
-            prefs.Design = 3; Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+            prefs.Design = 4; Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
             File.WriteAllText(SettingsPath + ".tmp", JsonSerializer.Serialize(prefs, new JsonSerializerOptions { WriteIndented = true }));
             File.Move(SettingsPath + ".tmp", SettingsPath, true);
         }

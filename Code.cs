@@ -194,7 +194,7 @@ public partial class Player
             cw = size * em; lh = size * 1.6; int cols = Math.Clamp((int)((room - edge * 2) / cw) - gutter, 18, 90); double wide = room, left = (w - wide) / 2, text = left + edge + gutter * cw;
             var file = Listed(cols); bool bars = !tile && h > size * 9; double bar = size * 1.5, top = tile ? h * .06 : bars ? bar + size * .35 : size * .35, low = tile ? h : bars ? h - bar * .9 : h - size * .2;
             var body = new Rect(left, 0, wide, h);
-            if (!tile) dc.DrawRoundedRectangle(Ink(Paper, view.Overlay ? .84 : .9), null, body, size * .5, size * .5);
+            if (!tile && (!view.Overlay || prefs.Shadow)) dc.DrawRoundedRectangle(Ink(Paper, view.Overlay ? .84 : .9), null, body, size * .5, size * .5);
 
             // Where the file is scrolled to, in lines. It fills from the top before it starts to move.
             int Bottom(Row? x) => x != null ? file.At[x.Index].Line + file.At[x.Index].Lines : file.Import != null ? 1 : 0;

@@ -180,7 +180,7 @@ sealed class Shape
             foreach (var loop in Loops())
             {
                 if (loop.Length < 2) continue; pen.BeginFigure(lens(place.Transform(loop[0])), true, true);
-                pen.PolyLineTo(loop.Skip(1).Select(p => lens(place.Transform(p))).ToArray(), false, false);
+                pen.PolyLineTo(loop.Skip(1).Select(p => lens(place.Transform(p))).ToArray(), true, true);
             }
         result.Freeze(); return result;
     }

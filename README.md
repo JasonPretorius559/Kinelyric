@@ -107,7 +107,7 @@ Kinelyric checks this repository's GitHub releases shortly after it starts and e
 
 ## Settings
 
-- **Looks** also has the lyric size and the colour of the word being sung. **Font and more** adds typefaces, alignment, the other colours and a dark backing.
+- **Looks** also has the lyric size and the colour of the word being sung. **Font and more** adds typefaces, alignment, the other colours and a dark backing. Lyrics over your apps have nothing behind them unless you turn that on.
 - **Desktop** chooses displays, the wallpaper and its background, the overlay and where it sits, the floating player and the lyric lock screen. It also has the switch for showing a song's name when it has no lyrics.
 - **Timing** shifts the lyrics in steps of 0.1 seconds, for one song or all of them. Bluetooth headphones play the sound late, so with them the lyrics wait 0.2 seconds; the slider there sets the delay for each pair you use.
 - **General** covers online lyrics, hiding strong language, animation, the floating player and updates.

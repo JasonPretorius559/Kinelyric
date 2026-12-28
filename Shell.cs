@@ -366,7 +366,7 @@ public partial class Player
         Entry(type, "Line up", null, Segments(["Left", "Centre", "Right"], prefs.Align, n => { prefs.Align = n; Apply(); RefreshStudio(); }));
         var ink = Group("Colours"); ColourRow(ink, "Lyrics", prefs.Text, v => prefs.Text = v); ColourRow(ink, "Word being sung", prefs.Accent, v => { prefs.Accent = v; prefs.Auto = false; }); ColourRow(ink, "Lines around it", prefs.Secondary, v => prefs.Secondary = v);
         LinkRow(ink, "Reset colours", () => { var d = new Preferences(); (prefs.Auto, prefs.Text, prefs.Accent, prefs.Secondary) = (d.Auto, d.Text, d.Accent, d.Secondary); Apply(); RefreshStudio(); });
-        var show = Group("Detail"); SwitchRow(show, "Colour the word being sung", null, prefs.Words, b => prefs.Words = b); SwitchRow(show, "Emoji for some words", "In Fisheye, Warp, Lens, Fishbowl, Tag, Slots, Flash, Moments, Thread and Labels", prefs.Emoji, b => prefs.Emoji = b); SwitchRow(show, "Show the lines around it", "In Lines and Haze", prefs.Context, b => prefs.Context = b); SwitchRow(show, "Dark backing", "Helps on busy pictures and bright windows", prefs.Shadow, b => prefs.Shadow = b);
+        var show = Group("Detail"); SwitchRow(show, "Colour the word being sung", null, prefs.Words, b => prefs.Words = b); SwitchRow(show, "Emoji for some words", "In Fisheye, Warp, Lens, Fishbowl, Tag, Slots, Flash, Moments, Thread and Labels", prefs.Emoji, b => prefs.Emoji = b); SwitchRow(show, "Show the lines around it", "In Lines and Haze", prefs.Context, b => prefs.Context = b); SwitchRow(show, "Dark backing", "A dark box behind the words, for busy pictures and bright windows", prefs.Shadow, b => prefs.Shadow = b);
     }
     UniformGrid Cards()
     {

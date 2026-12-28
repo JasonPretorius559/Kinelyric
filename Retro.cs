@@ -42,7 +42,7 @@ public partial class Player
                 var (d, row, j, shape, full) = near[n]; double rel = d + slide, far = Math.Abs(rel), alpha = Ease.Clamp((across ? 3.6 - far : 1.7 - far) / .7) * Ease.Lerp(1, .5, Ease.Clamp(far)); if (alpha <= 0) continue;
                 double a = Age(row, j), s = full * Ease.Lerp(1, across ? .66 : .55, Ease.Clamp(far)) / 100, x = across ? cx + centres[n] - camera : mx, y = across ? cy : cy + rel * ry * .74; if (x + shape.Width * s < 0 || x - shape.Width * s > w) continue;
                 var m = Matrix.Identity; m.Translate(-shape.Width / 2, 35); m.Scale(s, s); m.Translate(x, y);
-                double lit = a < 0 ? 0 : Ease.Clamp(a / .12) * (1 - Ease.Clamp(far)); dc.DrawGeometry(Ink(prefs.Words ? Ease.Mix(fg, hi, lit) : fg, alpha), null, Bent(shape, m, Glass, (mx, cy, rx, ry)));
+                double lit = a < 0 ? 0 : Ease.Clamp(a / .12) * (1 - Ease.Clamp(far)); var bent = Bent(shape, m, Glass, (mx, cy, rx, ry)); Rim(bent, Matrix.Identity, fg, alpha, s); dc.DrawGeometry(Ink(prefs.Words ? Ease.Mix(fg, hi, lit) : fg, alpha), null, bent);
                 if (far < .9 && !(d < 0 && Marked(near[Math.Min(n + 1, near.Length - 1)].Row.Words[near[Math.Min(n + 1, near.Length - 1)].Word].Text))) Icon(row.Words[j].Text, mx + rx * .74, cy - ry * .72, ry * .52, a, 1 - Ease.Clamp(far * 1.6));
             }
             if (!shines.TryGetValue((mx, cy, rx, ry), out var shine)) { if (shines.Count > 12) shines.Clear(); var arc = new StreamGeometry(); shines[(mx, cy, rx, ry)] = shine = arc; using (var o = arc.Open()) { o.BeginFigure(new(mx - rx * .8, cy - ry * .34), false, false); o.ArcTo(new(mx - rx * .3, cy - ry * .82), new(rx * .87, ry * .87), 0, false, SweepDirection.Clockwise, true, false); } arc.Freeze(); }
@@ -171,7 +171,7 @@ public partial class Player
             double left = w * .42, room = w * .55, size = Math.Min(fs * 1.9, h * .46), middle = cy - (tile ? 0 : h * .07);
             void Swarm(int j, double a, double leave)
             {
-                var s = Shape.Of(r.Words[j].Text.Trim(), heavy); double z = Math.Min(size, room / Math.Max(1, s.Width) * 100), k2 = z / 100, x = left + (room - s.Width * k2) / 2, y = middle + z * .35; var dots = s.Dots(); double step = k2 * (dots.Length > 0 ? Math.Sqrt(s.Bounds.Width * s.Bounds.Height * .42 / dots.Length) : 1); var brush = (prefs.Words ? hi : fg, 1 - leave);
+                var s = Shape.Of(r.Words[j].Text.Trim(), heavy); double z = Math.Min(size, room / Math.Max(1, s.Width) * 100), k2 = z / 100, x = left + (room - s.Width * k2) / 2, y = middle + z * .35; var dots = s.Dots(); double step = k2 * (dots.Length > 0 ? Math.Sqrt(s.Bounds.Width * s.Bounds.Height * .42 / dots.Length) : 1); var brush = (prefs.Words ? hi : fg, 1 - leave); double whole = Ease.Clamp((a - .3) / .25) * (1 - leave); if (whole > 0) Rim(s.Outline, new Matrix(k2, 0, 0, k2, x, y), brush.Item1, whole * whole);
                 for (int n = 0; n < dots.Length; n++)
                 {
                     double seed = n * .618034 % 1, u = Ease.Out((a - seed * .12) / .4); if (u <= 0) continue; var goal = new Point(x + dots[n].X * k2, y + dots[n].Y * k2 - leave * leave * h * .1 * seed); var from = Home((int)(n * 7919L % total), total); var p = from + (goal - from) * u; p.Y -= Math.Sin(u * Math.PI) * h * .1 * (seed - .5); Stamp(brush, Away(p), Ease.Lerp(grain, step * .56, u));

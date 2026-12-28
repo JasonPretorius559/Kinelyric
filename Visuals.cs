@@ -182,7 +182,24 @@ public partial class Player
         }
         void Word(Shape s, double x, double baseline, double size, Color c, double alpha, double scale = 1, double blur = 0)
         {
-            if (alpha * fade <= .004) return; var at = At(s, x, baseline, size, scale); if (blur <= .6) Behind(s, at, size, c, alpha); Put(s.Outline, at, blur > .6 ? Ink(c, alpha) : Finish(c, alpha, size), blur);
+            if (alpha * fade <= .004) return; var at = At(s, x, baseline, size, scale); if (blur <= .6) { Rim(s.Outline, at, c, alpha); Behind(s, at, size, c, alpha); } Put(s.Outline, at, blur > .6 ? Ink(c, alpha) : Finish(c, alpha, size), blur);
+        }
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Geometry, Geometry> rims = new();
+        /// <summary>Over other windows nothing is laid behind the lyrics, so each letter carries a thin edge that shows on any colour.</summary>
+        void Rim(Geometry g, Matrix m, Color c, double alpha, double scale = 0)
+        {
+            // These looks bring a plate of their own for the words.
+            if (!view.Overlay || tile || prefs.Shadow || style is "Thread" or "Labels" or "Slots" or "Sigil" || alpha * fade <= .02) return;
+            var edge = Light(c) < .4 ? Colors.White : dark; double a = .62 * Math.Sqrt(Math.Min(1, alpha));
+            if (scale > 0) { dc.DrawGeometry(null, Line(edge, a, Math.Min(6 * scale, h * .022)), g); return; } // bent anew for every frame
+            dc.PushTransform(new MatrixTransform(m));
+            if (m.M11 * 6 > h * .022) dc.DrawGeometry(null, Line(edge, a, h * .022 / m.M11), g);
+            else dc.DrawGeometry(Ink(edge, a), null, rims.GetValue(g, Edge)); // widening once is far cheaper than a stroke every frame
+            dc.Pop();
+        }
+        static Geometry Edge(Geometry g)
+        {
+            var pen = new Pen(Brushes.Black, 6) { LineJoin = PenLineJoin.Bevel }; var wide = Geometry.Combine(g.GetWidenedPathGeometry(pen, 1.6, ToleranceType.Absolute), g, GeometryCombineMode.Union, null, 1.6, ToleranceType.Absolute); wide.Freeze(); return wide;
         }
         /// <summary>What a finish lays under the letters: a glow, a hard shadow or a second print that is a little off.</summary>
         void Behind(Shape s, Matrix at, double size, Color c, double alpha)
@@ -310,29 +327,22 @@ public partial class Player
                         for (int n = 0; n < set.Length; n++)
                         {
                             var m = Matrix.Identity; m.Translate(set[n].X + (n - (set.Length - 1) / 2.0) * 24 * (1 - q), 0); m.Scale(size / 100, size / 100); m.Translate(x, y);
-                            Put(set[n].Outline, m, Ink(sung, Ease.Clamp(q * 1.15)), (1 - q) * size * .26);
+                            Rim(set[n].Outline, m, sung, q * q); Put(set[n].Outline, m, Ink(sung, Ease.Clamp(q * 1.15)), (1 - q) * size * .26);
                         }
                         break;
                 }
             }
         }
 
-        static Brush? shade;
-        static Brush Pool() { var b = new RadialGradientBrush(Color.FromArgb(120, 0, 0, 0), Colors.Transparent); b.GradientStops.Insert(1, new(Color.FromArgb(84, 0, 0, 0), .5)); b.Freeze(); return b; }
 
         // ---- scenes --------------------------------------------------------------------------------------------
         public void Draw(int i)
         {
             bool dots = !compact && style is ("Embers" or "Vinyl" or "Rose");
             if (dots) (view.Dots ??= new()).Begin(w, h, VisualTreeHelper.GetDpi(view).DpiScaleX * (host.quality > 1 ? .6 : 1)); else view.Dots = null;
-            bool code = style == "Code", page = code && !compact; // the editor brings its own background
-            if (page) { }
-            else if (prefs.Shadow && !view.Sample && !tile && (worn.Classic || !host.OnSky(view))) Box(0, 0, w, h, 18, Colors.Black, .36);
-            else if (view.Overlay)
-            {
-                // A feathered pool of shade keeps the type readable on bright windows without a visible box.
-                dc.DrawRectangle(shade ??= Pool(), null, new Rect(0, 0, w, h));
-            }
+            bool page = style == "Code" && !compact; // the editor brings its own background
+            // Over other windows there is nothing behind the words unless a dark backing is asked for.
+            if (!page && prefs.Shadow && !view.Sample && !tile && (worn.Classic || !host.OnSky(view))) Box(0, 0, w, h, 18, Colors.Black, .36);
             var row = Get(i);
             // These handle the change of line themselves; the rest hand over with a short fade.
             bool rolls = !compact && (style is "Verse" or "Thread" or "Tide" or "Skyline" or "Departures" or "Poster" or "Marquee" or "Code" or "Fisheye" or "Warp" or "Lens" or "Fishbowl" or "Slots" || style is "Lines" or "Haze" && prefs.Context);
@@ -621,7 +631,7 @@ public partial class Player
             {
                 var s = Shape.Of(row.Words[j].Text.Trim(), heavy); var b = s.Bounds; if (b.IsEmpty) return;
                 double z = Math.Min(w * (tile ? 1.02 : .97) / b.Width, h * .94 / Math.Max(b.Height, 74)); var m = Matrix.Identity; m.Translate(-b.X - b.Width / 2, -b.Y - b.Height / 2); m.Scale(z, z); m.Translate(cx, cy + shift * h * 1.04);
-                { Behind(s, m, z * 100, prefs.Words ? hi : fg, 1); Put(s.Outline, m, Finish(prefs.Words ? hi : fg, 1, z * 100)); }
+                { Rim(s.Outline, m, prefs.Words ? hi : fg, 1); Behind(s, m, z * 100, prefs.Words ? hi : fg, 1); Put(s.Outline, m, Finish(prefs.Words ? hi : fg, 1, z * 100)); }
             }
             double a = Age(r, k), u = Ease.Out(a / .3); dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
             if (u < 1 && Near(r, k, -1) is { } old && (old.Row == r || r.Time - old.Row.Time < 12)) Big(old.Row, old.Word, -Math.Max(0, u));

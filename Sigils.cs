@@ -123,6 +123,7 @@ public partial class Player
                 var (d, row, j, shape, big) = near[n]; double rel = d + slide, far = Math.Abs(rel), alpha = Ease.Clamp(((across ? 4.2 : 2.6) - far) / .7) * Ease.Lerp(1, .55, Ease.Clamp(far)); if (alpha <= 0) continue;
                 double a = Age(row, j), s = big * Ease.Lerp(1, across ? .9 : .7, Ease.Clamp(far)) / 100, x = across ? cx + centres[n] - camera : cx, y = across ? cy : cy + rel * h * .36; if (Math.Abs(x - cx) - shape.Width * s / 2 > w * 1.6) continue;
                 var m = Matrix.Identity; m.Translate(-shape.Width / 2, 35); m.Scale(s, s); m.Translate(x, y); var bent = Bent(shape, m, Glass, glass); double lit = a < 0 ? 0 : Ease.Clamp(a / .12) * (1 - Ease.Clamp(far));
+                Rim(bent, Matrix.Identity, fg, alpha, s);
                 if (lit > .3)
                 {
                     // Red and cyan come apart as the word hits, like light through cheap glass.

@@ -69,7 +69,9 @@ public partial class Player
     };
     static void Migrate(Preferences p)
     {
-        var fresh = new Preferences(); int from = p.Design; p.Design = 3; if (from >= 3) return;
+        var fresh = new Preferences(); int from = p.Design; p.Design = 4; if (from >= 4) return;
+        // Lyrics over other windows are clear from here on. The dark backing can be turned on again.
+        p.Shadow = false; if (from == 3) return;
         // Version 3 brought themes, with lettering of their own. A typeface that was picked by hand stays.
         if (p.Font is "Inter" or "Segoe UI") p.Font = fresh.Font; if (p.Backdrop == 1) p.Backdrop = fresh.Backdrop; p.Auto = false;
         if (from == 2) return;
@@ -121,7 +123,9 @@ public partial class Player
         if (Shape.Own.Any(x => x != "Inter" && Shape.Of("Keep", new Typeface(Shape.Named(x), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal)).Width is var w && Math.Abs(w - Shape.Of("Keep", new Typeface(Shape.Sans, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal)).Width) < .01)) return false;
         string[] before = ["Classic", "Karaoke", "Silk", "Messages", "Butter", "Fisheye", "Fisheye Visual", "Codestyle", "Codestyle Visual", "Flashbang", "Flashbang Visual", "Fishbang", "Slot Machine", "Song Wall", "Wall", "Branches", "Constellation", "Web", "Record", "Magnetic Rose"];
         if (before.Any(x => !Styles.Contains(Successor(x))) || Styles.Distinct().Count() != Plain.Length) return false;
+        var clear = new Preferences { Design = 3, Shadow = true, Style = "Tide" }; Migrate(clear); if (clear is not { Shadow: false, Style: "Tide", Design: 4 }) return false;
+        clear.Shadow = true; Migrate(clear); if (!clear.Shadow) return false;
         var old = new Preferences { Design = 0, Style = "Messages", Pinned = ["Classic", "Karaoke", "Constellation"], Text = "#FFF4DE", Accent = "#112233" }; Migrate(old);
-        return old is { Style: "Thread", Accent: "#112233", Text: "#FFFFFF", Design: 3 } && old.Pinned.SetEquals(["Lines", "Sweep", "Constellation"]);
+        return old is { Style: "Thread", Accent: "#112233", Text: "#FFFFFF", Design: 4 } && old.Pinned.SetEquals(["Lines", "Sweep", "Constellation"]);
     }
 }
