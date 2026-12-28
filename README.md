@@ -1,3 +1,5 @@
+<img src="docs/kinelyric.png" width="96" alt="">
+
 # Kinelyric
 
 Lyrics for whatever is playing on your PC, in a window of its own, behind your desktop icons, or floating over your apps. 67 themes, 27 looks, and every theme works with every look.
