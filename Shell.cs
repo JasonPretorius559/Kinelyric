@@ -448,6 +448,7 @@ public partial class Player
         var now = Label((shift > 0 ? "+" : "") + shift.ToString("0.0") + " s", 40, tone.Text, true); now.FontWeight = FontWeights.Bold; now.HorizontalAlignment = HorizontalAlignment.Center; now.Margin = new Thickness(0, 20, 0, 10); g.Children.Add(now);
         var steps = Across(10, Quiet("0.1 s later", () => Set(shift - .1)), Quiet("Reset", () => Set(0)), Quiet("0.1 s earlier", () => Set(shift + .1))); steps.HorizontalAlignment = HorizontalAlignment.Center; steps.Margin = new Thickness(0, 0, 0, 20); g.Children.Add(steps);
         SwitchRow(g, "Keep this shift for every song", null, prefs.Remember, b => { prefs.Remember = b; prefs.Offset = b ? shift : 0; });
+        SoundRows();
         var song = Group("This song", "Some songs only have the time of each line. For those, Luma works out the words.");
         string state = clock.IsRunning ? "The demo" : title == "" ? "Nothing is playing" : cues.Length == 0 ? "No lyrics yet" : local ? "From your file" : cues.Any(x => x.Words != null) ? "Timed word by word" : "Timed line by line";
         Entry(song, title == "" ? "No song" : title, state, null); LinkRow(song, "Open a lyrics file", () => { Import(this, new RoutedEventArgs()); RefreshStudio(); });

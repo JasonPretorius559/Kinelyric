@@ -41,7 +41,7 @@ public partial class Player
         var rows = Shown; bool lyrics = rows.Length > 0;
         Song.Text = title == "" ? "Luma Lyrics" : title;
         Artist.Text = title == "" ? "Windows media" : artist == "" ? "Now playing" : artist;
-        int i = Array.FindLastIndex(rows, c => c.Time <= Within(rows, seconds + shift));
+        int i = Array.FindLastIndex(rows, c => c.Time <= Within(rows, seconds - Lag + shift));
         Previous.Visibility = lyrics && !mini ? Visibility.Visible : Visibility.Collapsed;
         Previous.Text = i > 0 ? rows[i - 1].Text : " ";
         Stage.Margin = new Thickness(0, mini ? 10 : 5, 0, mini ? 0 : 5);

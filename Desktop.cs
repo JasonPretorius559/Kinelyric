@@ -64,6 +64,8 @@ public partial class Player
         public double Width { get; set; } = 60;
         public double Offset { get; set; }
         public HashSet<string> Disabled { get; set; } = [];
+        /// <summary>How late each pair of headphones or speakers plays, in milliseconds, where that was set by hand.</summary>
+        public Dictionary<string, double> Delays { get; set; } = [];
         public HashSet<string> Pinned { get; set; } = ["Lines", "Sweep", "Tide"];
     }
     string SettingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LumaLyrics", "settings.json");
@@ -172,7 +174,7 @@ public partial class Player
         timer.Tick += (_, _) => { Tune(); WatchWindow(); WatchWalls(); WatchCurtain(); Compose(); Pace(); };
         tray = new Forms.NotifyIcon { Icon = AppIcon(), Text = "Luma Lyrics", Visible = true };
         tray.MouseClick += (_, e) => { if (e.Button is Forms.MouseButtons.Left or Forms.MouseButtons.Right) TogglePanel(); };
-        ListenForKeys();
+        ListenForKeys(); FollowSound();
         tray.BalloonTipClicked += (_, _) => OpenLuma();
         Closing += (_, e) => { if (leaving) return; e.Cancel = true; fromGallery = false; Tuck(); };
         Application.Current.SessionEnding += (_, _) => leaving = true;

@@ -70,7 +70,7 @@ public partial class Player
         var rows = demo ? Samples : Shown;
         if (rows.Length == 0) return;
         double wall = frozen ?? motion.Elapsed.TotalSeconds;
-        double now = demo && tile && !view.Live ? 9.75 : demo ? frozen ?? (wall + 20 + shift) % 16 : (frozen ?? (clock.IsRunning || desktop ? LiveTime() : seconds)) + shift + Early; if (!demo) now = Within(rows, now);
+        double now = demo && tile && !view.Live ? 9.75 : demo ? frozen ?? (wall + 20 + shift) % 16 : (frozen ?? (clock.IsRunning || desktop ? LiveTime() : seconds) - Lag) + shift + Early; if (!demo) now = Within(rows, now);
         int i = Array.FindLastIndex(rows, c => c.Time <= now);
         var score = new Score(this, view, dc, rows, demo ? 16 : rows == nameLines ? nameSpan : duration, now, wall);
         if (!tile && !demo) Prepare(rows, i + 1, score);
