@@ -103,7 +103,7 @@ public partial class Player
     }
 
     // ---- saved lyrics --------------------------------------------------------------------------------------------
-    record Saved(string Title, string Artist, double Duration, Cue[] Cues);
+    record Saved(string Title, string Artist, double Duration, Cue[] Cues) { /** <summary>2 once the singers and meanings have been asked for.</summary> */ public int Form { get; init; } }
     static readonly string LyricsFolder = Path.Combine(DataFolder, "lyrics");
     static string SavedPath(string folder, Track track) =>
         Path.Combine(folder, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(NormalizeName(track.Title) + "|" + NormalizeName(track.Artist))))[..32] + ".json");
@@ -116,16 +116,18 @@ public partial class Player
         {
             Directory.CreateDirectory(folder);
             string path = SavedPath(folder, track), draft = path + ".tmp";
-            File.WriteAllText(draft, JsonSerializer.Serialize(new Saved(track.Title, track.Artist, track.Duration, rows))); File.Move(draft, path, true);
+            File.WriteAllText(draft, JsonSerializer.Serialize(new Saved(track.Title, track.Artist, track.Duration, rows) { Form = 2 })); File.Move(draft, path, true);
             foreach (var old in new DirectoryInfo(folder).GetFiles("*.json").OrderByDescending(x => x.LastWriteTimeUtc).Skip(3000)) old.Delete();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* The lyrics still show; they are just not kept. */ }
     }
-    static Cue[] Recall(string folder, Track track)
+    static Cue[] Recall(string folder, Track track) => Recall(folder, track, out _);
+    static Cue[] Recall(string folder, Track track, out bool old)
     {
+        old = false;
         try
         {
-            var saved = JsonSerializer.Deserialize<Saved>(File.ReadAllText(SavedPath(folder, track)));
+            var saved = JsonSerializer.Deserialize<Saved>(File.ReadAllText(SavedPath(folder, track))); old = saved?.Form < 2;
             return saved?.Cues is { } rows && rows.All(x => x?.Text != null) && Matches(track, saved.Title, saved.Artist, saved.Duration) ? rows : [];
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return []; }
@@ -164,7 +166,11 @@ public partial class Player
                 if (!data.TryGetProperty(format, out var group) || group.ValueKind != JsonValueKind.Object ||
                    !group.TryGetProperty("lyric", out var value) || value.ValueKind != JsonValueKind.String) continue;
                 var rows = format == "yrc" ? ParseYrc(value.GetString()!) : Parse(value.GetString()!);
-                if (rows.Length > 0) return rows;
+                if (rows.Length == 0) continue;
+                // How it is said comes for most Japanese and Korean songs. What it means only comes in Chinese.
+                Cue[] Beside(string name) => data.TryGetProperty(name, out var g) && g.ValueKind == JsonValueKind.Object ? Parse(Read(g, "lyric")) : []; string? Line(Cue[] all, double at) => all.Where(x => x.Text != "" && Math.Abs(x.Time - at) < .35).MinBy(x => Math.Abs(x.Time - at))?.Text;
+                var said = Beside("romalrc"); var means = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? Beside("tlyric") : [];
+                return said.Length + means.Length == 0 ? rows : rows.Select(x => x with { Sound = Line(said, x.Time), Meaning = Line(means, x.Time) }).ToArray();
             }
         }
         return [];
@@ -177,7 +183,7 @@ public partial class Player
         detail = "";
         if (title == "") { message = "Play a song to get started"; return; }
         pending?.Cancel();
-        if (Recall(LyricsFolder, new Track(title, artist, duration)) is { Length: > 0 } known) { cues = known; return; }
+        if (Recall(LyricsFolder, new Track(title, artist, duration), out bool old) is { Length: > 0 } known) { cues = known; if (old) { var song = new Track(title, artist, duration); Enrich(song, Asked(song, IsBrowser(watched?.SourceAppUserModelId ?? "")), known, true); } return; }
         string player = watched?.SourceAppUserModelId ?? ""; if (ShortClip(player, album, duration)) { cues = []; message = "Waiting for the song"; detail = "This looks like an advert or a short clip."; return; }
         if (!online) { message = "Open an LRC file or turn on lookup"; return; }
         using var source = new CancellationTokenSource();
@@ -194,7 +200,7 @@ public partial class Player
                 for (int i = 0; i < group.Length; i++)
                 {
                     var (rows, said) = await answers[i]; if (id != version || source.IsCancellationRequested) return;
-                    if (rows.Length > 0) { cues = rows; Keep(LyricsFolder, track, rows); return; }
+                    if (rows.Length > 0) { cues = rows; Keep(LyricsFolder, track, rows); if (Unread(rows)) Enrich(track, asked, rows, false); return; }
                     status.Add((group[i].Name, said));
                 }
             }

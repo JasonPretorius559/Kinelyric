@@ -68,6 +68,20 @@ public partial class Player
         public HashSet<string> Disabled { get; set; } = [];
         /// <summary>How late each pair of headphones or speakers plays, in milliseconds, where that was set by hand.</summary>
         public Dictionary<string, double> Delays { get; set; } = [];
+        /// <summary>Themes made on this PC or pasted from someone, each as its code.</summary>
+        public List<string> Own { get; set; } = [];
+        /// <summary>Pick a theme for each song.</summary>
+        public bool Vibe { get; set; }
+        /// <summary>Artists who always get the same theme.</summary>
+        public Dictionary<string, string> ArtistThemes { get; set; } = [];
+        /// <summary>Count what is played for the year in lyrics. It never leaves this PC.</summary>
+        public bool Diary { get; set; } = true;
+        /// <summary>Move with the drums and the bass of the song.</summary>
+        public bool Beat { get; set; } = true;
+        /// <summary>Give each singer a side and a colour.</summary>
+        public bool Duet { get; set; } = true;
+        /// <summary>The smaller line under the lyrics: 0 none, 1 how it is said, 2 what it means, 3 both.</summary>
+        public int Second { get; set; } = 3;
         public HashSet<string> Pinned { get; set; } = ["Lines", "Sweep", "Tide"];
     }
     string SettingsPath = Path.Combine(DataFolder, "settings.json");
@@ -117,7 +131,7 @@ public partial class Player
     }
     void Apply(bool rebuild = false)
     {
-        if (worn.Name != prefs.Theme) Wear();
+        if (worn.Name != Dressed) Wear();
         Topmost = prefs.Above;
         var fill = new SolidColorBrush(PanelColour) { Opacity = prefs.Opacity / 100 }; Panel.Background = fill;
         Shadow.Opacity = fill.Opacity; Tint.Opacity = fill.Opacity * (.62 - .4 * coverLight);
@@ -154,7 +168,7 @@ public partial class Player
         try
         {
             var cfg = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(SettingsPath)); if (cfg != null) Migrate(cfg);
-            if (cfg is { Size: >= 16 and <= 76, Width: >= 20 and <= 100, X: >= 0 and <= 100, Y: >= 0 and <= 100, Opacity: >= 0 and <= 100, Align: >= 0 and <= 2, Backdrop: >= 0 and <= 3, Smoothness: >= 0 and <= 2, IdleMinutes: >= 1 and <= 60, Picture: not null } && Styles.Contains(cfg.Style) && cfg.Pinned != null && cfg.Disabled != null && !string.IsNullOrWhiteSpace(cfg.Font))
+            if (cfg is { Size: >= 16 and <= 76, Width: >= 20 and <= 100, X: >= 0 and <= 100, Y: >= 0 and <= 100, Opacity: >= 0 and <= 100, Align: >= 0 and <= 2, Backdrop: >= 0 and <= 3, Smoothness: >= 0 and <= 2, Second: >= 0 and <= 3, IdleMinutes: >= 1 and <= 60, Picture: not null } && Styles.Contains(cfg.Style) && cfg.Pinned != null && cfg.Disabled != null && !string.IsNullOrWhiteSpace(cfg.Font))
             {
                 Brush(cfg.Text); Brush(cfg.Accent); Brush(cfg.Secondary); Brush(cfg.Fill);
                 prefs = cfg;
@@ -170,10 +184,10 @@ public partial class Player
     }
     void StartDesktop()
     {
-        ReadSettings();
+        ReadSettings(); LoadOwn(); OpenYear();
         desktop = true; shift = prefs.Remember ? prefs.Offset : 0;
         saveTimer.Tick += (_, _) => SaveSettings();
-        timer.Tick += (_, _) => { Tune(); WatchWindow(); WatchWalls(); WatchCurtain(); Compose(); Pace(); };
+        timer.Tick += (_, _) => { Tune(); Hearken(); Vibe(); Diary(); FollowWords(); booth?.Tick(); WatchWindow(); WatchWalls(); WatchCurtain(); Compose(); Pace(); };
         tray = new Forms.NotifyIcon { Icon = AppIcon(), Text = "Kinelyric", Visible = true };
         tray.MouseClick += (_, e) => { if (e.Button is Forms.MouseButtons.Left or Forms.MouseButtons.Right) TogglePanel(); };
         ListenForKeys(); FollowSound();
@@ -185,7 +199,7 @@ public partial class Player
         Closed += (_, _) =>
         {
             keys?.Dispose(); keys = null; Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= DisplayChanged; Microsoft.Win32.SystemEvents.SessionSwitch -= SessionChanged; System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged -= NetworkChanged;
-            timer.Stop(); if (drawing) CompositionTarget.Rendering -= Frame; pending?.Cancel(); SaveSettings(); exiting = true; panel?.Close(); studio?.Close();
+            timer.Stop(); booth?.Close(); Deafen(); SaveYear(); if (drawing) CompositionTarget.Rendering -= Frame; pending?.Cancel(); SaveSettings(); exiting = true; panel?.Close(); studio?.Close();
             tray.Visible = false; tray.Dispose();
             DropSheet(); foreach (var m in mirrors.Values.Concat(walls.Values).Concat(curtain)) m.Close();
             if (walls.Count > 0) RepaintDesktop();
@@ -194,7 +208,7 @@ public partial class Player
     }
     bool Moving => playing || clock.IsRunning;
     bool ShellShown => studio is { IsVisible: true } && studio.WindowState != WindowState.Minimized;
-    bool SampleMoves => ShellShown && !buried && (hovered != null || Moving && sample?.IsVisible == true);
+    bool SampleMoves => ShellShown && !buried && booth == null && (hovered != null || Moving && sample?.IsVisible == true);
     bool LyricsMove => Shown.Length > 0 && prefs.Show && Moving && (StageView.IsVisible && WindowState != WindowState.Minimized || Stages.Any());
     /// <summary>Follow the display's refresh while something moves, and release it when nothing does.</summary>
     void Pace()

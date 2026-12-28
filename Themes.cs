@@ -17,7 +17,7 @@ public partial class Player
         public string[] Tones => Field.Split(' ');
         public bool Light => Glow(Shade(Tones[0])) > .5;
     }
-    static readonly Theme[] Themes = [
+    static readonly Theme[] BuiltIn = [
         new("Classic", "Classic", "Inter", "14505D A8623A 0B2F3A", "FFFFFF", "FFFFFF", "A9C6CB"),
         new("Swiss", "Classic", "Inter", "F2F0EC FFFFFF DAD6CE", "141414", "E3120B", "8A8680", Round: false),
         new("Mono", "Classic", "Inter", "0C0C0C 2E2E2E 000000", "FFFFFF", "FFFFFF", "7A7A7A", Round: false),
@@ -93,8 +93,10 @@ public partial class Player
         new("Ice", "Glow", "Blade", "061420 2A8CC0 020810", "EAF8FF", "7AE0FF", "6A92AA", "Chrome", "Snow", false),
         new("Blood Moon", "Glow", "Pirata", "120304 B0201A 050101", "FFE6DE", "FF4A38", "966460", "Fade", "Stars", false)
     ];
+    /// <summary>The ones that come with the app, and after them the ones made here.</summary>
+    static Theme[] Themes = BuiltIn;
     static string[] ThemeKinds => ["All", .. Themes.Select(x => x.Kind).Distinct()];
-    static Theme ThemeOf(string? name) => Themes.FirstOrDefault(x => x.Name == name) ?? Themes[0];
+    static Theme ThemeOf(string? name) => (name == Draft ? drafted : null) ?? Themes.FirstOrDefault(x => x.Name == name) ?? Themes[0];
 
     // ---- dressing ----------------------------------------------------------------------------------------------
     static Theme worn = Themes[0];
@@ -126,7 +128,7 @@ public partial class Player
     /// <summary>Puts a theme on everything: the looks, the window, the tray panel and the small player.</summary>
     void Wear()
     {
-        worn = ThemeOf(prefs.Theme); Looks = Plain.Select(x => Dress(x, worn)).ToArray(); lookGrid = null; Color low = Shade(worn.Tones[0]), ink = Shade(worn.Ink);
+        worn = ThemeOf(Dressed); Looks = Plain.Select(x => Dress(x, worn)).ToArray(); lookGrid = null; Color low = Shade(worn.Tones[0]), ink = Shade(worn.Ink);
         if (worn.Classic) (room, glassy) = (null, Glass);
         else
         {
@@ -163,7 +165,7 @@ public partial class Player
     void Choose(Theme t)
     {
         // A theme brings its own colours and scene, so ones picked earlier step aside. Classic goes back to the album's.
-        var fresh = new Preferences(); prefs.Theme = t.Name; prefs.Font = fresh.Font; (prefs.Text, prefs.Accent, prefs.Secondary) = (fresh.Text, fresh.Accent, fresh.Secondary); prefs.Auto = t.Classic; if (prefs.Backdrop < 2) prefs.Backdrop = t.Classic ? 1 : 0;
+        var fresh = new Preferences(); prefs.Theme = t.Name; if (vibed != null) { vibed = t.Name; vibedFor = title + "|" + artist; } prefs.Font = fresh.Font; (prefs.Text, prefs.Accent, prefs.Secondary) = (fresh.Text, fresh.Accent, fresh.Secondary); prefs.Auto = t.Classic; if (prefs.Backdrop < 2) prefs.Backdrop = t.Classic ? 1 : 0;
         Apply();
     }
 
@@ -178,7 +180,8 @@ public partial class Player
     sealed class UniformGridOf : System.Windows.Controls.Primitives.UniformGrid { public readonly List<Action> Fresh = new(); public int Made; }
     void ThemesPage()
     {
-        var kinds = ThemeKinds; Heading("Themes", Themes.Length + " themes. Each one works with every look.", Segments(kinds, Array.IndexOf(kinds, kind), n => { kind = kinds[n]; RefreshStudio(); }));
+        if (making != null) { MakerPage(); return; }
+        var kinds = ThemeKinds; if (!kinds.Contains(kind)) kind = "All"; Heading("Themes", Themes.Length + " themes. Each one works with every look.", Segments(kinds, Array.IndexOf(kinds, kind), n => { kind = kinds[n]; RefreshStudio(); })); ThemeTools();
         var grid = themeGrid ??= new() { Columns = 3, Margin = new Thickness(-11, 0, -11, 0) }; if (grid.Parent is System.Windows.Controls.Panel p) p.Children.Remove(grid); page!.Children.Add(grid);
         foreach (var fresh in grid.Fresh) fresh(); More();
         // A few cards at a time, so the page opens at once.

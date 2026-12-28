@@ -251,7 +251,9 @@ sealed class Layer(DrawingContext dc, LyricView view)
 public class LyricView : FrameworkElement
 {
     internal Player? Host;
-    internal bool Sample, Overlay, Live, Wall;
+    internal bool Sample, Overlay, Live, Wall, Sing;
+    /// <summary>Lines of its own to show as a still picture, whatever is playing.</summary>
+    internal Player.Cue[]? Own;
     internal string? Tile, Skin;
     /// <summary>For words on the shared sheet: the places in other windows where they are seen.</summary>
     internal LyricView[]? Stands;

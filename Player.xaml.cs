@@ -17,8 +17,16 @@ namespace Luma;
 
 public partial class Player : Window
 {
-    record Cue(double Time, string Text, Word[]? Words = null);
-    record Word(double Start, string Text);
+    internal record Cue(double Time, string Text, Word[]? Words = null)
+    {
+        /// <summary>Who sings it: 0 for the first singer, 1 for the second, 2 for everyone.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int Voice { get; init; }
+        /// <summary>The line in the listener's language.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public string? Meaning { get; init; }
+        /// <summary>The line as it is said, in Latin letters.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public string? Sound { get; init; }
+    }
+    internal record Word(double Start, string Text);
     static Cue[] Parse(string data)
     {
         var offset = Regex.Match(data, @"\[offset:([+-]?\d+)\]", RegexOptions.IgnoreCase);
@@ -76,6 +84,9 @@ public partial class Player : Window
             if (!TestIntroduce()) return 14;
             if (!p.TestSound()) return 15;
             if (!TestClean()) return 16;
+            if (!TestDrum() || !TestVoices()) return 17;
+            if (!TestWords() || !TestMaker()) return 18;
+            if (!TestJudge() || !TestYear()) return 19;
             if (!TestLooks() || !TestCode()) return 11;
             if (p.TestDrawing() is { Length: > 0 } wrong) { File.WriteAllText("drawing.log", wrong); return 13; }
             if (!Emoji.Test()) return 12;
@@ -148,6 +159,7 @@ public partial class Player : Window
             if (playing)
                 at += Since(time) * (state.PlaybackRate ?? 1);
             if (details == null || details.IsCompleted) details = Details(session);
+            at = AfterJump(at, time.LastUpdatedTime, playing);
             var paused = SpotifyPaused();
             if (paused == true)
             {
@@ -239,14 +251,14 @@ public partial class Player : Window
         if (busy) again = true; else await Poll();
         Draw(); Pace();
     });
-    void Reset() { pending?.Cancel(); version++; local = false; cues = []; shift = prefs.Remember ? prefs.Offset : 0; art = null; }
+    void Reset() { pending?.Cancel(); version++; local = false; cues = []; shift = prefs.Remember ? prefs.Offset : 0; art = null; coverTone = null; jumped = null; }
     void PreviewSong(object sender, RoutedEventArgs e)
     {
         Reset(); Cover.Background = null; coverScene = null; RefreshBackdrops();
         if (clock.IsRunning) { clock.Reset(); title = artist = ""; Demo.Content = "Try a demo"; message = "Waiting for music"; tick = 0; return; }
         title = "First light"; artist = "Kinelyric demo"; duration = 16;
         cues = Parse("[00:00]A little light across the room\n[00:04]Watch the words move with the beat\n[00:08]Keep the music close\n[00:12]Let the morning find us here");
-        clock.Restart(); Demo.Content = "Back to live";
+        demoFrom = 0; clock.Restart(); Demo.Content = "Back to live";
     }
     void Import(object sender, RoutedEventArgs e)
     {

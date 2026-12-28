@@ -50,11 +50,15 @@ public partial class Player
         double total = 0; foreach (string part in (text ?? "").TrimEnd('s').Split(':')) total = double.TryParse(part, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double x) ? total * 60 + x : double.NaN;
         return total;
     }
-    static Cue[] ParseTtml(string text, double length)
+    static Cue[] ParseTtml(string text, double length, string? language = null)
     {
         using var reader = XmlReader.Create(new StringReader(text)); var page = XDocument.Load(reader, LoadOptions.PreserveWhitespace); var body = page.Descendants().FirstOrDefault(x => x.Name.LocalName == "body");
         if (body == null || Clock((string?)body.Attribute("dur")) is > 0 and var full && Math.Abs(full - length) > 5) return [];
-        var rows = new List<Cue>();
+        var rows = new List<Cue>(); var singers = new List<string>(); string Of(XElement x, string name) => (string?)x.Attributes().FirstOrDefault(a => a.Name.LocalName == name) ?? "";
+        // Translations and readings are kept apart from the lines, under the number of each one.
+        language ??= System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName; Dictionary<string, string> Beside(string kind, Func<string, bool> fits) => page.Descendants().Where(x => x.Name.LocalName == kind && fits(Of(x, "lang"))).Take(1).SelectMany(x => x.Descendants().Where(t => t.Name.LocalName == "text"))
+            .GroupBy(x => Of(x, "for")).ToDictionary(x => x.Key, x => Regex.Replace(x.First().Value, @"\s+", " ").Trim());
+        var means = Beside("translation", x => x.StartsWith(language, StringComparison.OrdinalIgnoreCase)); if (means.Count == 0) means = Beside("translation", x => x.StartsWith("en", StringComparison.OrdinalIgnoreCase)); var said = Beside("transliteration", x => x.Contains("Latn", StringComparison.OrdinalIgnoreCase));
         foreach (var line in body.Descendants().Where(x => x.Name.LocalName == "p"))
         {
             double at = Clock((string?)line.Attribute("begin")); if (double.IsNaN(at) || line.Attribute("begin") == null) continue; var words = new List<Word>(); string plain = ""; bool open = false;
@@ -71,9 +75,11 @@ public partial class Player
                 }
                 else if (words.Count > 0) { words[^1] = words[^1] with { Text = words[^1].Text + part }; open &= !char.IsWhiteSpace(part[^1]); }
             }
-            plain = Regex.Replace(plain, @"\s+", " ").Trim(); if (plain != "") rows.Add(new(at, plain, words.Count > 0 ? words.ToArray() : null));
+            plain = Regex.Replace(plain, @"\s+", " ").Trim(); if (plain == "") continue;
+            string number = Of(line, "key"); singers.Add(Of(line, "agent")); rows.Add(new(at, plain, words.Count > 0 ? words.ToArray() : null) { Meaning = means.GetValueOrDefault(number) is { Length: > 0 } m ? m : null, Sound = said.GetValueOrDefault(number) is { Length: > 0 } s ? s : null });
         }
-        return rows.OrderBy(x => x.Time).ToArray();
+        var groups = page.Descendants().Where(x => x.Name.LocalName == "agent" && Of(x, "type") == "group").Select(x => Of(x, "id")).ToHashSet(); var sides = Sides(singers.ToArray(), groups);
+        return rows.Select((x, i) => x with { Voice = sides[i] }).OrderBy(x => x.Time).ToArray();
     }
 
     // ---- Kugou and QQ Music ------------------------------------------------------------------------------------
@@ -130,6 +136,8 @@ public partial class Player
         var t = new Track("Test Song", "Artist", 180); JsonElement J(string s) => JsonSerializer.Deserialize<JsonElement>(s);
         const string page = """<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><head/><body dur="3:01.5"><div><p begin="1:05.250" end="1:08"><span begin="1:05.250">Long</span> <span begin="1:06">e</span><span begin="1:06.2">nough</span> <span begin="1:07">now</span><span ttm:role="x-bg"><span begin="1:07.5">(ooh)</span></span></p><p begin="1:09">Plain &amp; simple</p></div></body></tt>""";
         if (ParseTtml(page, 180) is not [{ Time: 65.25, Text: "Long enough now", Words: [{ Text: "Long " }, { Start: 66, Text: "enough " }, { Start: 67, Text: "now" }] }, { Time: 69, Text: "Plain & simple", Words: null }] || ParseTtml(page, 200).Length != 0) return false;
+        const string duet = """<tt xmlns:ttm="m" xmlns:i="i"><head><ttm:agent type="person" xml:id="v1"/><ttm:agent type="person" xml:id="v2"/><ttm:agent type="group" xml:id="v1000"/><translations><translation xml:lang="en-US"><text for="L2">Hello</text></translation></translations><transliterations><transliteration xml:lang="ko-Latn"><text for="L2"><span>an</span><span>nyeong</span></text></transliteration></transliterations></head><body><p begin="1" i:key="L1" ttm:agent="v1">One</p><p begin="2" i:key="L2" ttm:agent="v2">안녕</p><p begin="3" i:key="L3" ttm:agent="v1000">All</p></body></tt>""";
+        if (ParseTtml(duet, 0, "af") is not [{ Voice: 0, Meaning: null }, { Voice: 1, Meaning: "Hello", Sound: "annyeong" }, { Voice: 2 }]) return false;
         if (KugouSongs(J("""{"candidates":[{"id":"1","accesskey":"K","singer":"Artist、Guest","song":"Test Song (Explicit)","duration":181000},{"id":"2","accesskey":"L","singer":"Artist","song":"Test Song","duration":260000},{"id":"3","accesskey":"M","singer":"Other","song":"Test Song","duration":180000}]}"""), t) is not [("1", "K")] || KugouSongs(J("{}"), t).Length != 0) return false;
         if (QQSongs(J("""{"data":{"song":{"itemlist":[{"mid":"a","name":"Test Song","singer":"Artist/Guest"},{"mid":"b","name":"Test Song (Live)","singer":"Artist"},{"mid":"c","name":"Test Song","singer":"Other"}]}}}"""), t) is not ["a"] || QQSongs(J("""{"data":""}"""), t).Length != 0 || !Fits(new("Song", "AC/DC", 100), "Song", "AC/DC", 100)) return false;
         var sung = Sung(Parse("[00:00.00]Test Song (Clean) - Artist\n[00:01.00]Lyrics by：A/B\n[00:02.00]作词：甲\n[00:03.00]Composed by: C\n[00:10.00]Stand by me\n[00:12.00]She said: words and music\n[00:14.00]Test Song"), t);

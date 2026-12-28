@@ -26,15 +26,15 @@ public partial class Player
     Tones tone = Day;
     static bool DarkWindows() => Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0;
     static readonly FontFamily Glyphs = new("Segoe Fluent Icons, Segoe MDL2 Assets");
-    readonly string[] tabs = ["Now Playing", "Looks", "Desktop", "Timing", "General", "Themes"];
+    readonly string[] tabs = ["Now Playing", "Looks", "Desktop", "Timing", "General", "Themes", "Lyrics", "Your year"];
     /// <summary>The order in the sidebar.</summary>
-    static readonly int[] order = [0, 5, 1, 2, 3, 4];
-    static readonly string[] tabIcons = ["\uE8D6", "\uE8D2", "\uE7F4", "\uE916", "\uE713", "\uE790"];
+    static readonly int[] order = [0, 6, 5, 1, 2, 3, 4, 7];
+    static readonly string[] tabIcons = ["\uE8D6", "\uE8D2", "\uE7F4", "\uE916", "\uE713", "\uE790", "\uE8FD", "\uE787"];
 
     Window? studio; Grid? shell; StackPanel? page; ScrollViewer? scroll; Vista? scene2; LyricView? sample, hovered; TextBlock? saveNotice;
     int tab; bool returnToPlayer, more; string mood = "All";
     StackPanel side = null!; Grid nowPage = null!; Button[] nav = [];
-    TextBlock nowSong = null!, nowBy = null!, nowAt = null!, nowLength = null!, noticeTitle = null!, noticeText = null!; Border nowArt = null!, nowDone = null!, nowRail = null!; Border aside = null!; TextBlock asideText = null!; Button asideButton = null!, noticeButton = null!, lookButton = null!, wallButton = null!; StackPanel notice = null!;
+    TextBlock nowSong = null!, nowBy = null!, nowAt = null!, nowLength = null!, noticeTitle = null!, noticeText = null!; Border nowArt = null!, nowDone = null!, nowRail = null!; Border aside = null!; TextBlock asideText = null!; Button asideButton = null!, noticeButton = null!, lookButton = null!, wallButton = null!, singButton = null!; StackPanel notice = null!;
     Action noticeRun = () => { };
     readonly List<(string Name, Border Ring, UIElement Tick)> lookCards = new();
 
@@ -111,7 +111,7 @@ public partial class Player
         {
             if (ev.OriginalSource is TextBox or ComboBox or Slider) return;
             if (ev.Key == Key.Escape) { if (studio.WindowState == WindowState.Maximized) MaximizeStudio(); else if (tab != 0) Go(0); }
-            if (Keyboard.Modifiers == ModifierKeys.Control && ev.Key is >= Key.D1 and <= Key.D6) Go(order[ev.Key - Key.D1]);
+            if (Keyboard.Modifiers == ModifierKeys.Control && ev.Key is >= Key.D1 and <= Key.D8) Go(order[ev.Key - Key.D1]);
         };
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += ThemeChanged;
         studio.Closed += (_, _) =>
@@ -137,7 +137,7 @@ public partial class Player
         sample.SizeChanged += (_, _) => TrimStage();
         nowPage = NowPlaying();
         page = new StackPanel(); scroll = new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, PanningMode = PanningMode.VerticalOnly, Focusable = false };
-        scroll.Resources[typeof(ScrollBar)] = FindResource("Bar"); Glide.Smooth(scroll);
+        scroll.PreviewMouseWheel += (_, _) => scrolledByHand = DateTime.UtcNow; scroll.PreviewMouseLeftButtonDown += (_, _) => scrolledByHand = DateTime.UtcNow; scroll.Resources[typeof(ScrollBar)] = FindResource("Bar"); Glide.Smooth(scroll);
         side = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
         Go(tab, false);
     }
@@ -180,8 +180,8 @@ public partial class Player
         foreach (var b in nav) { ((StackPanel)b.Content).Children[1].Visibility = narrow ? Visibility.Collapsed : Visibility.Visible; b.ToolTip = narrow ? AutomationProperties.GetName(b) : null; }
         double left = narrow ? 66 : 212, tall = studio.ActualHeight;
         sample!.Margin = new Thickness(left + 6, 44, 24, 118); sample.Height = double.NaN;
-        nowSong.MaxWidth = nowBy.MaxWidth = Math.Clamp(studio.ActualWidth - left - 470, 90, 330);
-        nowRail.Width = Math.Clamp(studio.ActualWidth - left - 560, 60, 330);
+        nowSong.MaxWidth = nowBy.MaxWidth = Math.Clamp(studio.ActualWidth - left - 526, 90, 330);
+        nowRail.Width = Math.Clamp(studio.ActualWidth - left - 616, 60, 330);
         if (tab is 1 or 5 && page?.Children.OfType<UniformGrid>().FirstOrDefault() is { } grid) grid.Columns = Math.Clamp((int)((studio.ActualWidth - left - 60) / 270), 1, 5);
     }
     void Go(int n) => Go(n, true);
@@ -226,7 +226,7 @@ public partial class Player
     {
         page!.Children.Clear();
         page.MaxWidth = tab is 1 or 5 ? 1500 : 760; page.Margin = new Thickness(narrow ? 20 : 34, 8, narrow ? 20 : 34, 34);
-        new Action[] { () => { }, LooksPage, DesktopPage, TimingPage, GeneralPage, ThemesPage }[tab](); Fit();
+        new Action[] { () => { }, LooksPage, DesktopPage, TimingPage, GeneralPage, ThemesPage, LyricsPage, YearPage }[tab](); Fit();
     }
 
     // ---- now playing -------------------------------------------------------------------------------------------
@@ -246,8 +246,9 @@ public partial class Player
         nowAt = Label("", 11, "#D9FFFFFF"); nowLength = Label("", 11, "#D9FFFFFF"); nowAt.MinWidth = nowLength.MinWidth = 27;
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; words.Children.Add(nowSong); words.Children.Add(nowBy); var time = Across(7, nowAt, nowRail, nowLength); time.Margin = new Thickness(0, 4, 0, 0); words.Children.Add(time);
         lookButton = Flat("", () => Go(1), "#29FFFFFF", "#FFFFFF", 14, 44); wallButton = Flat("", () => { prefs.Wallpaper = !prefs.Wallpaper; UpdateSource(); Gently(60); }, "#29FFFFFF", "#FFFFFF", 14, 44); foreach (var b in new[] { lookButton, wallButton }) b.Padding = new Thickness(15, 0, 15, 0);
+        singButton = Flat(Glyph("\uE720", 17), OpenBooth, "#29FFFFFF", "#FFFFFF", 14, 44); singButton.Width = 46; singButton.Padding = new Thickness(0); singButton.ToolTip = "Sing along"; AutomationProperties.SetName(singButton, "Sing along");
         lookButton.ToolTip = "Change how the lyrics look";
-        var bar = Across(13, nowArt, words, lookButton, wallButton); wallButton.Margin = new Thickness(8, 0, 0, 0);
+        var bar = Across(13, nowArt, words, singButton, lookButton, wallButton); lookButton.Margin = wallButton.Margin = new Thickness(8, 0, 0, 0);
         g.Children.Add(new Border { Child = bar, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(12, 0, 12, 26), Padding = new Thickness(11), CornerRadius = Cut(24), Background = Brush(worn.Classic ? "#E6101C22" : "#E6" + Glassy.Side[3..]), BorderBrush = Brush("#29FFFFFF"), BorderThickness = new Thickness(1) });
         return g;
     }
@@ -356,6 +357,9 @@ public partial class Player
         Dot("From the album art", art ?? new LinearGradientBrush(Color.FromRgb(242, 166, 90), Color.FromRgb(31, 95, 107), 60), prefs.Auto, () => prefs.Auto = true);
         for (int i = 0; i < codes.Length; i++) { string code = codes[i]; Dot(names[i], Brush(i == 0 && !worn.Classic ? "#" + worn.Lit : code), !prefs.Auto && prefs.Accent == code, () => { prefs.Auto = false; prefs.Accent = code; }); }
         Entry(tune, "Colour of the word being sung", null, dots);
+        SwitchRow(tune, "Move with the beat", "Words hit on the drum and the scene glows with the bass. Kinelyric listens to what this PC plays; nothing is recorded or sent.", prefs.Beat, b => prefs.Beat = b);
+        SwitchRow(tune, "Give each singer a side", "In duets that lyric sites mark, each voice has its own side and colour", prefs.Duet, b => prefs.Duet = b);
+        Entry(tune, "Line underneath", "How a line is said, and what it means where the sites know it", Segments(["None", "Said", "Meaning", "Both"], prefs.Second, n => { prefs.Second = n; Apply(); RefreshStudio(); }));
         LinkRow(tune, more ? "Fewer options" : "Font and more", () => { more = !more; RefreshStudio(); });
         if (!more) return;
         var type = Group("Type"); string[] faces = ["Auto", "Inter", "Arial Rounded MT", "Georgia", "Consolas"]; string[] kinds = ["By theme", "Sans", "Rounded", "Serif", "Mono"];
@@ -466,7 +470,7 @@ public partial class Player
         LinkRow(demo, "Reset all settings", () =>
         {
             if (MessageBox.Show(studio!, "Put every setting back to how Kinelyric came? Saved lyrics are kept.", "Kinelyric", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
-            prefs = new() { Online = online, TrayTold = true }; shift = 0; Apply(true); RefreshStudio();
+            prefs = new() { Online = online, TrayTold = true, Own = prefs.Own }; vibed = null; vibedFor = ""; LoadOwn(); shift = 0; Apply(true); RefreshStudio();
         });
         saveNotice = Label("", 12, tone.Sub); page!.Children.Add(saveNotice);
     }
@@ -489,12 +493,12 @@ public partial class Player
             "[00:01]" + string.Join(" ", Enumerable.Repeat("everlasting", 40)) + "\n[00:05]" + new string('W', 90) + "\n[00:09]a b c d e f g h i j k l m n o p q r s t u v w x y z", "[00:01]<00:01.0>Word <00:01.5> <00:02.0>by<00:02.5> word\n[00:04]<00:04.0> <00:04.5>\n[00:06]End"
         ];
         double[] times = [0, .5, 1.02, 1.6, 2.5, 3.3, 4.1, 5.2, 6.4, 7.7, 9.3, 14]; var was = (prefs.Style, prefs.Context, prefs.Words, prefs.Motion, prefs.Align, cues, duration, playing); playing = true;
-        (LyricView View, Size Size)[] views = [(new() { Host = this, Live = true }, new(290, 168)), (new() { Host = this, Sample = true }, new(900, 420)), (new() { Host = this, Overlay = true }, new(1000, 90)), (new() { Host = this, Wall = true }, new(1536, 432))];
+        (LyricView View, Size Size)[] views = [(new() { Host = this, Live = true }, new(290, 168)), (new() { Host = this, Sample = true }, new(900, 420)), (new() { Host = this, Overlay = true }, new(1000, 90)), (new() { Host = this, Wall = true }, new(1536, 432)), (new() { Host = this, Sample = true, Sing = true }, new(1400, 700))];
         try
         {
-            foreach (var look in Looks) for (int i = 0; i < songs.Length + 2; i++)
+            foreach (var look in Looks) for (int i = 0; i < songs.Length + 3; i++)
             {
-                prefs.Style = look.Name; prefs.Context = i % 2 == 0; prefs.Words = i % 3 != 0; prefs.Motion = i % 5 != 4; prefs.Align = i % 3; cues = i < songs.Length ? Parse(songs[i]) : i == songs.Length ? Introduce("Suite No. 3 in D major, BWV 1068: II. Air (On the G String) - Live at the Philharmonie", "Orchestra, Somebody & Someone Else", "🔥", false).Lines : Introduce("夜に駆ける", "حبيبي", "?!", false).Lines; duration = i % 4 == 3 ? 0 : 12;
+                prefs.Style = look.Name; prefs.Context = i % 2 == 0; prefs.Words = i % 3 != 0; prefs.Motion = i % 5 != 4; prefs.Align = i % 3; cues = i < songs.Length ? Parse(songs[i]) : i == songs.Length ? Introduce("Suite No. 3 in D major, BWV 1068: II. Air (On the G String) - Live at the Philharmonie", "Orchestra, Somebody & Someone Else", "🔥", false).Lines : i == songs.Length + 1 ? Introduce("夜に駆ける", "حبيبي", "?!", false).Lines : [new(1, "Mine alone"), new(3, "사랑해 baby") { Voice = 1, Meaning = "I love you, " + string.Join(" ", Enumerable.Repeat("baby", 60)) }, new(5, "") { Voice = 1 }, new(6.5, "Both of us") { Voice = 2, Sound = "both", Meaning = "Ons albei" }]; beatNow = i % 2 == 0 ? (1, .8) : null; duration = i % 4 == 3 ? 0 : 12;
                 foreach (var (view, size) in views)
                 {
                     if (view.Live) view.Tile = look.Name; view.Measure(size); view.Arrange(new Rect(size));
@@ -503,7 +507,7 @@ public partial class Player
             }
             return "";
         }
-        finally { (prefs.Style, prefs.Context, prefs.Words, prefs.Motion, prefs.Align, cues, duration, playing) = was; frozen = null; }
+        finally { (prefs.Style, prefs.Context, prefs.Words, prefs.Motion, prefs.Align, cues, duration, playing) = was; frozen = null; beatNow = null; }
     }
     /// <summary>Writes a strip of frames per look, so timing can be checked without a screen recording. Reports the time spent building a frame.</summary>
     void MotionTest(string[] only)

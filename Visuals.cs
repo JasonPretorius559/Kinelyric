@@ -27,7 +27,7 @@ public partial class Player
     }
 
     /// <summary>One lyric line with its word timings and the time the next line begins.</summary>
-    sealed record Row(int Index, double Time, double End, Word[] Words);
+    sealed record Row(int Index, double Time, double End, Word[] Words, int Voice);
     readonly ConditionalWeakTable<Cue, Row> timedRows = new();
     Row? RowAt(Cue[] rows, int i, double songEnd)
     {
@@ -35,7 +35,7 @@ public partial class Player
         var cue = rows[i];
         double end = i + 1 < rows.Length ? rows[i + 1].Time : songEnd > cue.Time ? songEnd : cue.Time + 4;
         if (timedRows.TryGetValue(cue, out var row) && row.End == end && row.Index == i) return row;
-        row = new Row(i, cue.Time, end, Timings(cue, end));
+        row = new Row(i, cue.Time, end, Timings(cue, end), cue.Voice);
         if (row.Words.Length == 0) return null;
         timedRows.AddOrUpdate(cue, row);
         return row;
@@ -49,7 +49,7 @@ public partial class Player
     double LiveTime()
     {
         double wall = motion.Elapsed.TotalSeconds, dt = wall - liveStamp; liveStamp = wall;
-        if (clock.IsRunning) return live = clock.Elapsed.TotalSeconds % duration;
+        if (clock.IsRunning) return live = DemoTime;
         double target = seconds + (playing ? Math.Min(1.2, sincePoll.Elapsed.TotalSeconds) : 0);
         if (playing) live += dt;
         double miss = target - live;
@@ -65,6 +65,7 @@ public partial class Player
 
     internal void Paint(LyricView view, Layer dc)
     {
+        if (view.Own is { } own) { new Score(this, view, dc, own, double.MaxValue, 0, 0).Card(); return; }
         // A card under the pointer plays along with the song when there is one.
         bool tile = view.Tile != null, demo = tile && !(view.Live && playing && cues.Length > 0) || view.Sample && Shown.Length == 0;
         var rows = demo ? Samples : Shown;
@@ -74,8 +75,10 @@ public partial class Player
         int i = Array.FindLastIndex(rows, c => c.Time <= now);
         var score = new Score(this, view, dc, rows, demo ? 16 : rows == nameLines ? nameSpan : duration, now, wall);
         if (!tile && !demo) Prepare(rows, i + 1, score);
-        if (i >= 0) score.Draw(i);
+        if (!tile) score.Set(Unders(rows), Beat());
+        if (i >= 0) score.Draw(i); else if (view.Sing) score.Ahead();
         score.Wait(i);
+        if (!tile) score.Rest(i);
     }
 
     readonly Dictionary<(double, double, Typeface), double> even = new(); Cue[]? evenFor;
@@ -91,7 +94,7 @@ public partial class Player
     /// <summary>Shapes the words of the next line between frames, so none of them holds up the frame it is first sung in.</summary>
     void Prepare(Cue[] rows, int line, Score score)
     {
-        var now = (rows, line, prefs.Style, prefs.Font, prefs.Theme); if (now == prepared) return; prepared = now;
+        var now = (rows, line, prefs.Style, prefs.Font, worn.Name); if (now == prepared) return; prepared = now;
         foreach (int n in new[] { line, line + 1 })
             if (RowAt(rows, n, rows == nameLines ? nameSpan : duration) is { } row) foreach (var word in row.Words) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => { if (prepared == now) score.Ready(word.Text.Trim()); });
     }
@@ -101,9 +104,9 @@ public partial class Player
     sealed partial class Score
     {
         readonly Player host; readonly LyricView view; readonly Layer dc; readonly Preferences prefs;
-        readonly Cue[] rows; readonly double songEnd, now, t, w, h, cx, cy, fs, align;
+        readonly Cue[] rows; readonly double songEnd, now, t, w, h, cx, cy, fs, setting; double align;
         readonly string style; readonly bool tile, animate, compact, metal; readonly Look kind;
-        readonly Color fg, hi, muted, second;
+        Color fg, hi; readonly Color muted, second, plainFg, plainHi;
         readonly Typeface face, heavy;
         static readonly Color dark = Color.FromRgb(16, 13, 18);
         readonly Stack<(Matrix, double)> saved = new();
@@ -113,9 +116,9 @@ public partial class Player
         {
             this.host = host; this.view = view; this.dc = dc; this.rows = rows; this.songEnd = songEnd; this.now = now; prefs = host.prefs;
             w = view.ActualWidth; h = view.ActualHeight; cx = w / 2; cy = h / 2;
-            tile = view.Tile != null; style = view.Tile ?? prefs.Style; compact = !tile && h < 110;
+            tile = view.Tile != null; style = view.Own != null ? "Card" : view.Sing ? "Sing" : view.Tile ?? prefs.Style; compact = !tile && h < 110;
             animate = prefs.Motion && SystemParameters.ClientAreaAnimation;
-            t = !animate ? 0 : tile || host.frozen != null ? wall : host.Drift(wall); align = prefs.Align / 2.0;
+            t = !animate ? 0 : tile || host.frozen != null ? wall : host.Drift(wall); align = setting = view.Sing ? .5 : prefs.Align / 2.0;
             fs = tile ? Math.Min(27, w * .095) : Math.Min(prefs.Size * (view.Sample ? Math.Clamp(w / 605, 1.1, 2.25) : view.Wall ? Math.Clamp(w / 720, 1, 3.4) : 1), h * (compact ? .57 : .30));
             var theme = view.Skin != null ? ThemeOf(view.Skin) : worn; kind = view.Skin != null ? Dress(Plain.First(x => x.Name == style), theme) : LookOf(style); second = Lift(Player.Shade(kind.Field[1]), theme.Light ? 0 : .3);
             if (tile) { fg = Hue(kind.Ink); hi = Hue(kind.Lit); muted = Hue(kind.Rest); }
@@ -130,7 +133,79 @@ public partial class Player
             string named = tile || prefs.Font == "Auto" ? kind.Face : prefs.Font; bool painted = Shape.Painted(named); metal = kind.Finish == "Chrome"; if (painted) fs *= Shape.Fit(named); var font = Shape.Named(named == "Mono" ? "Inter" : named);
             var slant = prefs.Italic && !painted ? FontStyles.Italic : FontStyles.Normal;
             face = new(font, slant, painted ? FontWeights.Normal : prefs.Bold ? FontWeights.Bold : FontWeights.Medium, FontStretches.Normal);
-            heavy = new(font, slant, painted ? FontWeights.Normal : FontWeights.ExtraBold, FontStretches.Normal);
+            heavy = new(font, slant, painted ? FontWeights.Normal : FontWeights.ExtraBold, FontStretches.Normal); (plainFg, plainHi) = (fg, hi);
+        }
+
+        // ---- singers, beat and the line underneath -------------------------------------------------------------
+        int unders; double strike, keep = 1; Matrix squeeze = Matrix.Identity; bool duet, edged; int pushed;
+        /// <summary>Makes room under the lyrics for a second line, and lets everything move with the drum.</summary>
+        public void Set(int lines, (double Hit, double Bass) beat)
+        {
+            duet = !compact && style != "Code" && host.Duet(rows); unders = compact || style == "Code" ? 0 : lines; if (compact) return;
+            if (style != "Code" && animate)
+            {
+                strike = beat.Hit;
+                // The glow would tint whatever lies under an overlay, so it stays with the scenes that are Kinelyric's own.
+                if (beat.Bass > .04 && !view.Overlay && host.quality == 0) { double wide = w * (.4 + .1 * beat.Bass), high = h * (.4 + .1 * beat.Bass); dc.DrawEllipse(Halo(worn.Light ? hi : Ease.Mix(second, hi, .35), beat.Bass * (worn.Light ? .22 : .34)), null, new(cx, cy), wide, high); }
+            }
+            if (unders > 0) { keep = 1 - .115 * unders; squeeze = new(keep, 0, 0, keep, cx * (1 - keep), 0); Push(squeeze); pushed++; }
+            if (strike > 0) { Push(Zoom(1 + (view.Overlay ? .035 : .05) * strike, cx, cy)); pushed++; }
+        }
+        static readonly Dictionary<(Color, int), Brush> halos = new();
+        static Brush Halo(Color c, double strength)
+        {
+            int step = (int)Math.Round(Ease.Clamp(strength) * 60); if (halos.TryGetValue((c, step), out var held)) return held; if (halos.Count > 200) halos.Clear();
+            Color A(double a) => Color.FromArgb((byte)(255 * a * step / 60), c.R, c.G, c.B); var b = new RadialGradientBrush(new GradientStopCollection { new(A(1), 0), new(A(.62), .35), new(A(.2), .7), new(A(0), 1) }); b.Freeze(); return halos[(c, step)] = b;
+        }
+        /// <summary>Draws the second line of what is being sung, once the looks are done.</summary>
+        public void Rest(int i)
+        {
+            while (pushed > 0) { Pop(); pushed--; }
+            if (unders == 0 || i < 0 || i >= rows.Length) return; var lines = host.Under(rows[i]); if (lines.Length == 0) return; Sing(rows[i].Voice);
+            var type = new Typeface(Shape.Sans, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal); double step = h * .115, size = Math.Min(step * .72, fs * .56), pad = cx * (1 - keep) + Math.Max(6, w * .05) * keep, inner = w - pad * 2, seen = animate ? Ease.InOut((now - rows[i].Time) / .3) : 1; edged = true;
+            for (int n = 0; n < lines.Length; n++)
+            {
+                var s = Shape.Of(lines[n], type); double fit = Math.Min(size, inner * 100 / Math.Max(1, s.Width)), y = h - step * (unders - n - .5) - (view.Overlay ? h * .02 : 0);
+                // Plain letters, whatever the finish: at this size they are there to be read.
+                var at = At(s, pad + (inner - s.Width * fit / 100) * align, y + fit * .335, fit); var c = n == 0 ? Ease.Mix(muted, fg, .5) : muted; Rim(s.Outline, at, c, seen); Put(s.Outline, at, Ink(c, seen * .94));
+            }
+            edged = false;
+        }
+        void Sing(Row r) => Sing(r.Voice);
+        /// <summary>Hands the pen to whoever sings: the first singer keeps the colours of the theme, on the left. The second has a colour across from it, on the right.</summary>
+        void Sing(int voice)
+        {
+            if (!duet) return; (fg, hi, align) = (plainFg, plainHi, voice == 0 ? .06 : voice == 1 ? .94 : .5); if (voice == 0) return;
+            var other = Partner(plainHi, Light(plainFg) < .5); if (voice == 1) (fg, hi) = (Ease.Mix(plainFg, other, .42), other); else hi = Ease.Mix(plainHi, other, .5);
+        }
+        static readonly Dictionary<(Color, bool), Color> partners = new();
+        Color Partner(Color c, bool light)
+        {
+            if (partners.TryGetValue((c, light), out var held)) return held; var d = System.Drawing.Color.FromArgb(c.R, c.G, c.B); double mine = d.GetSaturation() < .2 ? 215 : d.GetHue(), hue = new[] { 190.0, 38, 328, 262 }.MaxBy(x => { double off = Math.Abs(x - mine); return Math.Min(off, 360 - off); }), s = .85, l = light ? .38 : .68;
+            double C(double n) { double k = (n + hue / 30) % 12; return l - s * Math.Min(l, 1 - l) * Math.Max(-1, Math.Min(Math.Min(k - 3, 9 - k), 1)); }
+            var found = Color.FromRgb((byte)(255 * C(0)), (byte)(255 * C(8)), (byte)(255 * C(4))); return partners[(c, light)] = light ? Sink(found, .36) : Lift(found, .5);
+        }
+
+        // ---- pictures and singing ------------------------------------------------------------------------------
+        /// <summary>A still picture of a line or a few, as large as they fit.</summary>
+        public void Card()
+        {
+            var all = Enumerable.Range(0, rows.Length).Select(i => Get(i)).OfType<Row>().ToArray(); if (all.Length == 0) return; align = setting; double size = h * .26, gap = .34; Block[] blocks;
+            while (true) { blocks = all.Select(x => Flow(x.Words, size, w, 9)).ToArray(); double tall = blocks.Sum(x => x.Lines) * size * Lead + (all.Length - 1) * size * gap; if (size < 8 || tall <= h && blocks.All(x => x.Size > size * .999)) break; size *= .95; }
+            double y = (h - blocks.Sum(x => x.Lines) * size * Lead - (all.Length - 1) * size * gap) / 2; var most = all.SelectMany(x => x.Words).MaxBy(x => x.Text.Count(char.IsLetterOrDigit));
+            foreach (var b in blocks)
+            {
+                double middle = y + b.Lines * size * Lead / 2; foreach (var x in b.Items) Word(x.Shape, (w - b.Widths[x.Line]) * align + x.X, Baseline(b, x.Line, middle), size, ReferenceEquals(b.Words[x.Word], most) ? Light(fg) < .5 ? hi : Lift(hi, .55) : fg, 1); y += b.Lines * size * Lead + size * gap;
+            }
+        }
+        /// <summary>Before the first line the words already stand ready.</summary>
+        public void Ahead() { int n = Array.FindIndex(rows, x => !string.IsNullOrWhiteSpace(x.Text)); if (n >= 0 && Get(n) is { } row) Scene(row, false); }
+        /// <summary>Counts down to the next verse.</summary>
+        void Count(int i)
+        {
+            int n = Array.FindIndex(rows, i + 1, x => !string.IsNullOrWhiteSpace(x.Text)); if (n < 0) return; double left = rows[n].Time - now, from = 0; if (i >= 0 && Get(i) is { } row) from = row.Words[^1].Start + Math.Min(1.2, Pace(row.Words[^1].Text)); else if (i >= 0) from = rows[i].Time;
+            if (rows[n].Time - from < 4.5 || left is <= 0 or > 4) return; int number = (int)Math.Ceiling(left); if (number > 3) return; double u = number - left, r = Math.Min(w, h) * .062, y = h * .13; var s = Shape.Of(number.ToString(), heavy);
+            Push(Zoom(animate ? 1 + .3 * (1 - Ease.Spring(u, 14, .6)) : 1, cx, y), 1 - Ease.InOut((u - .82) / .18)); dc.DrawEllipse(Ink(hi, 1), null, new(cx, y), r, r); double size = r * 1.25; Put(s.Outline, At(s, cx - s.Width * size / 200, y + size * .335, size), Ink(On(hi), 1)); Pop();
         }
         /// <summary>Makes and measures a word in the lettering of this look.</summary>
         internal void Ready(string word)
@@ -189,7 +264,7 @@ public partial class Player
         void Rim(Geometry g, Matrix m, Color c, double alpha, double scale = 0)
         {
             // These looks bring a plate of their own for the words.
-            if (!view.Overlay || tile || prefs.Shadow || style is "Thread" or "Labels" or "Slots" or "Sigil" || alpha * fade <= .02) return;
+            if (!view.Overlay || tile || prefs.Shadow || !edged && style is "Thread" or "Labels" or "Slots" or "Sigil" || alpha * fade <= .02) return;
             var edge = Light(c) < .4 ? Colors.White : dark; double a = .62 * Math.Sqrt(Math.Min(1, alpha));
             if (scale > 0) { dc.DrawGeometry(null, Line(edge, a, Math.Min(6 * scale, h * .022)), g); return; } // bent anew for every frame
             dc.PushTransform(new MatrixTransform(m));
@@ -307,18 +382,19 @@ public partial class Player
                         if (!prefs.Words) { Word(item.Shape, x, y, size, rest, full); break; }
                         if (a > 0) y -= size * .05 * Ease.Out(a / .22) * (1 - Ease.InOut((a - d) / .5)) * focus;
                         double p = Ease.Clamp(a / (d * .85));
-                        if (p < 1) Word(item.Shape, x, y, size, rest, low);
+                        double swell = a > 0 && a < d + .1 ? 1 + .09 * strike * focus : 1;
+                        if (p < 1) Word(item.Shape, x, y, size, rest, low, swell);
                         if (p <= 0) break;
                         sung = Ease.Mix(muted, sung, focus);
-                        if (p >= 1) { Word(item.Shape, x, y, size, sung, full); break; }
+                        if (p >= 1) { Word(item.Shape, x, y, size, sung, full, swell); break; }
                         double edge = -.18 + p * 1.36;
                         var sweep = new LinearGradientBrush(Ink(sung, full).Color, Ink(sung, 0).Color, new Point(item.Back ? 1.18 - edge : edge - .18, 0), new Point(item.Back ? .82 - edge : edge + .18, 0)); sweep.Freeze();
-                        Put(item.Shape.Outline, At(item.Shape, x, y, size), sweep);
+                        Put(item.Shape.Outline, At(item.Shape, x, y, size, swell), sweep);
                         break;
                     case Way.Arrive:
                         if (a < 0) break;
                         double u = Ease.Spring(a);
-                        Word(item.Shape, x, y + (1 - u) * size * .5, size, sung, Ease.Clamp(a / .14), .5 + .5 * u, (1 - Ease.Clamp(a / .2)) * size * .16);
+                        Word(item.Shape, x, y + (1 - u) * size * .5, size, sung, Ease.Clamp(a / .14), .5 + .5 * u + (a < d + .1 ? .09 * strike : 0), (1 - Ease.Clamp(a / .2)) * size * .16);
                         break;
                     default:
                         // Letters start apart and out of focus, then close up into the word.
@@ -345,7 +421,7 @@ public partial class Player
             if (!page && prefs.Shadow && !view.Sample && !tile && (worn.Classic || !host.OnSky(view))) Box(0, 0, w, h, 18, Colors.Black, .36);
             var row = Get(i);
             // These handle the change of line themselves; the rest hand over with a short fade.
-            bool rolls = !compact && (style is "Verse" or "Thread" or "Tide" or "Skyline" or "Departures" or "Poster" or "Marquee" or "Code" or "Fisheye" or "Warp" or "Lens" or "Fishbowl" or "Slots" || style is "Lines" or "Haze" && prefs.Context);
+            bool rolls = !compact && (style is "Verse" or "Thread" or "Tide" or "Skyline" or "Departures" or "Poster" or "Marquee" or "Code" or "Fisheye" or "Warp" or "Lens" or "Fishbowl" or "Slots" or "Sing" || style is "Lines" or "Haze" && prefs.Context);
             double since = now - rows[i].Time;
             if (animate && (!rolls || row == null) && since < .22 && Get(i - 1) is { } gone)
             {
@@ -361,6 +437,7 @@ public partial class Player
         public void Wait(int i)
         {
             if (style == "Code" && !compact) { if (i < 0) Break(i); return; }
+            if (style == "Sing") { Count(i); return; }
             if (compact || i + 1 >= rows.Length || i >= 0 && !string.IsNullOrWhiteSpace(rows[i].Text)) return;
             double from = i < 0 ? 0 : rows[i].Time, to = rows[i + 1].Time, span = to - from; if (span < 4) return;
             double shown = Ease.InOut((now - from) / .8) * (1 - Ease.Clamp((now - to + .35) / .3)); if (shown <= 0) return;
@@ -382,12 +459,14 @@ public partial class Player
         void Scene(Row r, bool leaving)
         {
             if (style == "Code") { Code(r); return; }
+            Sing(r);
             if (compact) { Enter(r, leaving, () => Text(r, Flow(r.Words, fs, w - 10, 1), 5, w - 10, align, cy, Way.Light)); return; }
             int k = Current(r); double age = Age(r, k), part = Ease.Clamp(age / Length(r, k));
             double pad = Math.Max(6, w * .03), inner = w - pad * 2;
             switch (style)
             {
                 case "Sigil": Sigil(r, leaving); break;
+                case "Sing": Roll(r, h * .29, 1, .56, Math.Min(h * .165, w * .08), 2, Way.Light); break;
                 case "Tag": Tag(r, leaving); break;
                 case "Thread": Bubbles(r); break;
                 case "Verse": Roll(r, h * .2, 2, .62, Math.Min(fs, h * .17), 1, Way.Light); break;
@@ -435,7 +514,7 @@ public partial class Player
                 var row = r; for (int n = 0; n < Math.Abs(d) && row != null; n++) row = Neighbour(row, Math.Sign(d));
                 if (row == null || way != Way.Light && d > 0) continue;
                 double rel = d + slide, far = Math.Abs(rel), focus = way != Way.Light && d == 0 ? 1 : Ease.InOut(1 - far), alpha = Ease.Clamp((reach + .75 - far) / .75);
-                if (alpha <= 0) continue;
+                if (alpha <= 0) continue; Sing(row);
                 double middle = cy + rel * spacing + (way == Way.Gather ? h * .08 : 0);
                 var block = Flow(row.Words, size, inner, lines);
                 // A line that wraps is set smaller, so it never runs into its neighbours.
@@ -445,6 +524,7 @@ public partial class Player
                 else Text(row, block, pad, inner, align, middle, way, focus);
                 Pop();
             }
+            Sing(r);
         }
 
         static double Reach(Block b, int n) { var x = b.Items[n]; return x.Back ? b.Widths[x.Line] - x.X : x.X + x.Shape.Width * b.Size / 100; }
@@ -468,7 +548,7 @@ public partial class Player
                 double height = b.Size * Lead + tall + padY * 2, width = wide + padX * 2, pop = Ease.Spring(born, 15, .62), room = Ease.Out(born / .4);
                 if (!animate) pop = room = 1;
                 y -= height * room;
-                bool mine = row.Index % 2 != 0; double x = mine ? left + column - width : left;
+                Sing(row); bool mine = duet ? row.Voice == 1 : row.Index % 2 != 0; double x = mine ? left + column - width : left;
                 double top = d == 0 ? bottom - height : y, corner = kind.Round ? Math.Min(height / 2, size * .7) : size * .12;
                 Color fill = mine ? hi : Light(fg) < .5 ? Color.FromRgb(223, 223, 228) : Color.FromRgb(38, 40, 48);
                 double alpha = Ease.Clamp(born / .12) * Ease.Clamp((top + height * .7) / (h * .22));

@@ -30,14 +30,14 @@ public partial class Player
             bitmap.EndInit();
             bitmap.Freeze();
             art = Palette(bitmap); Cover.Background = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
-            coverScene = Diffuse(bitmap); coverLight = Brightness(bitmap); RefreshBackdrops();
+            coverTone = CoverTone(bitmap); coverScene = Diffuse(bitmap); coverLight = Brightness(bitmap); RefreshBackdrops();
         }
         catch (Exception) { /* Keep the waveform when a player has no readable artwork. */ }
     }
     static string TimeLabel(double t) => $"{(int)Math.Max(0, t) / 60}:{(int)Math.Max(0, t) % 60:00}";
     void Draw()
     {
-        if (clock.IsRunning) seconds = clock.Elapsed.TotalSeconds % duration;
+        if (clock.IsRunning) seconds = DemoTime;
         var rows = Shown; bool lyrics = rows.Length > 0;
         Song.Text = title == "" ? "Kinelyric" : Said(title);
         Artist.Text = title == "" ? "Windows media" : artist == "" ? "Now playing" : Said(artist);

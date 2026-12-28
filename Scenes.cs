@@ -59,7 +59,7 @@ public partial class Player
     IEnumerable<Vista> Sceneries => walls.Values.Concat(curtain).Select(x => x.Content).OfType<Vista>();
     IEnumerable<LyricView> Stages => mirrors.Values.Where(x => x.IsVisible).Select(x => (LyricView)x.Content)
         .Concat(walls.Where(x => !covered.Contains(x.Key)).Select(x => x.Value).Concat(curtain).Select(x => ((Vista)x.Content).Lyrics).Where(x => x.IsVisible))
-        .Where(x => x.Host != null).Concat(SheetParts.Where(x => !x.Words.Sample && x.Words.IsVisible && !(x.Words.Wall && walls.Count <= covered.Count)).Select(x => x.Words));
+        .Where(x => x.Host != null).Concat(booth is { } b ? [b.Words] : []).Concat(SheetParts.Where(x => !x.Words.Sample && x.Words.IsVisible && !(x.Words.Wall && walls.Count <= covered.Count)).Select(x => x.Words));
 
     // ---- backdrops ---------------------------------------------------------------------------------------------
     (Brush Brush, double Dim) Backdrop()
@@ -87,7 +87,7 @@ public partial class Player
         Tint.Background = coverScene; Tint.Opacity = prefs.Opacity / 100 * (.62 - .4 * coverLight);
         // Now Playing always takes the album's colours in Classic, and the theme's in every other.
         if (tab == 0) scene2?.Show(StageCover ? coverScene! : Sky(activeIndex), !StageCover ? 0 : worn.Classic ? .24 + .42 * coverLight : .5 + .26 * coverLight); if (scene2 != null) Lay(scene2, scene2.Lyrics);
-        TrimStage();
+        TrimStage(); booth?.Dress();
         if (walls.Count + curtain.Count == 0) return;
         var (brush, dim) = Backdrop(); foreach (var s in Sceneries) { s.Show(brush, dim); Lay(s, s.Lyrics); }
         void Lay(Vista s, LyricView v) => s.Mark(Bare(prefs.Style) || !OnSky(v) ? "" : LookOf(prefs.Style).Pattern, activeIndex, LookOf(prefs.Style).Lit, worn.Light);

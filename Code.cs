@@ -125,7 +125,7 @@ public partial class Player
 
     static bool TestCode()
     {
-        Row? Read(Cue[] all, int i) => string.IsNullOrWhiteSpace(all[i].Text) ? null : new(i, all[i].Time, all[i].Time + 4, Timings(all[i], all[i].Time + 4));
+        Row? Read(Cue[] all, int i) => string.IsNullOrWhiteSpace(all[i].Text) ? null : new(i, all[i].Time, all[i].Time + 4, Timings(all[i], all[i].Time + 4), all[i].Voice);
         var songs = new[] { Samples, Parse("[00:00]Hello \"you\" there\n[00:04](Ooh)\n[00:08]Is it love?\n[00:12]\n[00:16]שלום לכולם היום\n[00:20]夜に駆ける\n[00:24]24 7\n[00:28]A very long line that has to be carried over to the next one because it never seems to end at all") };
         foreach (var song in songs) foreach (int room in new[] { 20, 38, 60, 999 })
         {

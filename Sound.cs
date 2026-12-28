@@ -22,7 +22,7 @@ public partial class Player
         MediaDevice.DefaultAudioRenderDeviceChanged += SoundMoved; FindOutput();
         Closed += (_, _) => MediaDevice.DefaultAudioRenderDeviceChanged -= SoundMoved;
     }
-    void SoundMoved(object? sender, DefaultAudioRenderDeviceChangedEventArgs e) { if (e.Role == AudioDeviceRole.Default) Dispatcher.BeginInvoke(FindOutput); }
+    void SoundMoved(object? sender, DefaultAudioRenderDeviceChangedEventArgs e) { if (e.Role == AudioDeviceRole.Default) Dispatcher.BeginInvoke(() => { Deafen(); FindOutput(); }); }
     async void FindOutput()
     {
         try

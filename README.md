@@ -90,6 +90,17 @@ Kinelyric looks lyrics up online by default. It sends the title, artist and dura
 
 Lyrics that are found, and files you open while their song is playing, are saved in `%LOCALAPPDATA%\Kinelyric\lyrics`. Those songs then work offline. Some office and school networks block the lyric sites. Kinelyric says so when that happens, saved songs keep working, and it looks again when you change network. To use lookup there, ask whoever runs the network to allow `lrclib.net` and `music.163.com`.
 
+## More to do with a song
+
+- **Move with the beat** makes the words hit on the drum and the scene glow with the bass, in every look. Kinelyric listens to what the PC is playing, measures it and forgets it: nothing is recorded or sent. It rests while power is being saved. The switch is under **Looks**.
+- **Lyrics** in the sidebar shows the whole song. Click a line and the player goes there, if it lets other apps move the song. Spotify and most browsers do. The button at the end of each line makes a picture of it in your theme, as a story, a square or a wide one, to copy or save.
+- **Duets** give each singer a side and a colour when the lyric site marks who sings. Lines sung together stand in the middle.
+- **The line underneath** says how a line is pronounced and what it means. Meanings come from the lyric sites, in your Windows language where they have it and otherwise in English. Kinelyric spells out Korean, Russian, Greek and plain Japanese by itself; Japanese with kanji needs a site that has the reading.
+- **Sing along** fills the screen with large lyrics and counts you in before each verse. **Score my singing** uses the microphone while it is on, and only to measure: it checks whether you sang each word and how well the note fits the song. Headphones give the fairest score.
+- **Match the theme to each song**, under **Themes**, picks one from the colours of the cover and how fast the words come. You can also tie a theme to an artist.
+- **Make a theme**, on the same page, starts from the one you are wearing. Share it as a short code or a file; the other person chooses **Paste a code** or **Open a file**.
+- **Your year** counts the songs you play for half a minute or longer and the words sung in them, and makes a picture to share. The count is one file per year in `%LOCALAPPDATA%\Kinelyric`, never sent anywhere. You can clear it or turn it off on that page.
+
 ## Wallpaper and lock screen
 
 Both are under **Desktop** and in the panel that opens from Kinelyric's icon beside the clock. Click a display's picture to use it or leave it out.

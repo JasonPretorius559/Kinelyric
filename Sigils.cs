@@ -111,7 +111,7 @@ public partial class Player
             }
             var glass = (rx, ry, w, h + (across ? .5 : 0));
             var grid = Matrix.Identity; grid.Scale(rx, ry); grid.Translate(cx, cy); var mark = Matrix.Identity; mark.Scale(rx * 1.25 / 100, ry * 1.5 / 50); mark.Translate(cx, cy);
-            view.Under((style, r.Index, w, h, fg, hi), Matrix.Identity, fade, under =>
+            view.Under((style, r.Index, w, h, fg, hi), squeeze, fade, under =>
             {
                 under.DrawGeometry(Solid(fg, tile ? .1 : .13), null, Bent(wires, grid, Glass, glass)); if (kind.Pattern == "Sigil") under.DrawGeometry(Solid(hi, .16), null, Bent(Sigils.Of(r.Index + 3), mark, Glass, glass));
             });
@@ -144,7 +144,7 @@ public partial class Player
             {
                 var m = Matrix.Identity; m.Scale(.35 + .65 * u, .7 + .3 * u); m.Translate(cx, cy);
                 // Lit fully in the picture, and brought up and down with the voice from outside.
-                view.Under((style, r.Index, wide, high, hi), m, ((tile ? .42 : .36) + .4 * pulse) * u * fade, under =>
+                view.Under((style, r.Index, wide, high, hi), m * squeeze, ((tile ? .42 : .36) + .4 * pulse) * u * fade, under =>
                 {
                     var line = Sigils.Of(r.Index + 11).Outline; under.PushTransform(new ScaleTransform(wide / 200, high / 100)); foreach (var (thick, glow) in new[] { (4.5, .05), (2.6, .07), (1.2, .1) }) under.DrawGeometry(null, new Pen(Solid(hi, glow), thick), line);
                     under.DrawGeometry(Chrome(Ease.Mix(muted, hi, .5), 1 / Math.Max(.01, fade)), null, line); under.Pop();
