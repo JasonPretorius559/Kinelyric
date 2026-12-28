@@ -86,7 +86,7 @@ Kinelyric follows Windows media controls, so most players work. When several are
 
 Start your track, then use **Open a lyrics file** under **Timing** to load a matching LRC or YRC file. Enhanced LRC and YRC can supply individual word timings. Kinelyric estimates the word timing for line-only files.
 
-Kinelyric looks lyrics up online by default. It sends the title, artist and duration of what is playing to LRCLIB, and the title and artist to NetEase if LRCLIB has no match. Browser media can also appear in Windows media controls, so its titles may be sent too. Turn this off with **Find lyrics online** under **General**; Kinelyric remembers your choice.
+Kinelyric looks lyrics up online by default. It sends the title, artist and duration of what is playing to [Better Lyrics](https://betterlyrics.org/), which times every word, and LRCLIB. If neither has the song, it asks NetEase, Kugou and QQ Music. None of them needs an account. Browser media can also appear in Windows media controls, so its titles may be sent too. Turn this off with **Find lyrics online** under **General**; Kinelyric remembers your choice.
 
 Lyrics that are found, and files you open while their song is playing, are saved in `%LOCALAPPDATA%\Kinelyric\lyrics`. Those songs then work offline. Some office and school networks block the lyric sites. Kinelyric says so when that happens, saved songs keep working, and it looks again when you change network. To use lookup there, ask whoever runs the network to allow `lrclib.net` and `music.163.com`.
 

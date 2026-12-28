@@ -274,7 +274,7 @@ public partial class Player
         else if (pending != null || message == "Next song") Say("Finding lyrics…", "", "", () => { });
         else if (!online) Say("Online lyrics are off", "Turn them on to look up this song, or open a lyrics file.", "Turn on", () => SetOnline(true));
         else if (message == NetworkBlocks) Say("Lyrics are blocked here", "This network blocks the lyric sites. Songs you’ve played before still work.", "Open a lyrics file", Open);
-        else Say("No lyrics for this song", detail.Contains("timed out") || detail.Contains("unavailable") ? "The lyric sites didn’t answer. You can open a lyrics file instead." : "LRCLIB and NetEase have no timed lyrics for it.", "Open a lyrics file", Open);
+        else Say("No lyrics for this song", detail.Contains("timed out") || detail.Contains("unavailable") ? "The lyric sites didn’t answer. You can open a lyrics file instead." : "None of the five lyric sites has timed lyrics for it.", "Open a lyrics file", Open);
         aside.ToolTip = notice.ToolTip = detail == "" ? null : detail;
     }
 
@@ -456,7 +456,7 @@ public partial class Player
     void GeneralPage()
     {
         Heading("General"); int kept = SavedCount();
-        var find = Group("Lyrics", "Kinelyric sends the title, artist and length of what is playing, including browser media, to LRCLIB and NetEase. Lyrics it finds stay on this PC, so those songs also work offline or where the sites are blocked.");
+        var find = Group("Lyrics", "Kinelyric sends the title, artist and length of what is playing, including browser media, to " + SiteNames + ". Lyrics it finds stay on this PC, so those songs also work offline or where the sites are blocked.");
         SwitchRow(find, "Find lyrics online", null, online, SetOnline); SwitchRow(find, "Hide strong language", "Shows words like f*** in lyrics and song titles. English only.", prefs.Clean, x => prefs.Clean = x); Entry(find, "Saved on this PC", kept == 1 ? "1 song" : kept + " songs", kept > 0 ? Quiet("Clear", () => { ForgetSaved(); RefreshStudio(); }) : null);
         var move = Group("Animation", "Automatic follows your display, eases off on battery and simplifies the effects on slower PCs."); Entry(move, "Smoothness", null, Segments(["Automatic", "Smoothest", "Save power"], prefs.Smoothness, n => { prefs.Smoothness = n; strain = 0; Settle(); Apply(); RefreshStudio(); }));
         SwitchRow(move, "Animate the lyrics", null, prefs.Motion, b => prefs.Motion = b);

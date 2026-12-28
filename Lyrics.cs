@@ -71,6 +71,7 @@ public partial class Player
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         if (request.RequestUri!.Host == "music.163.com") request.Headers.Referrer = new Uri("https://music.163.com/");
+        else if (request.RequestUri.Host.EndsWith(".y.qq.com")) request.Headers.Referrer = new Uri("https://y.qq.com/");
         using var response = await http.SendAsync(request, token);
         response.EnsureSuccessStatusCode();
         return JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsByteArrayAsync(token));
@@ -183,32 +184,25 @@ public partial class Player
         pending = source;
         var track = new Track(title, artist, duration); var asked = Asked(track, IsBrowser(player));
         message = "Finding synced lyrics…";
-        string[] status = new string[2];
+        var status = new System.Collections.Generic.List<(string Name, string Said)>();
         try
         {
-            for (int i = 0; i < 2; i++)
+            foreach (var group in Sites)
             {
-                detail = i == 0 ? "Checking LRCLIB" : "Checking NetEase";
-                try
+                detail = "Checking " + string.Join(", ", group.Select(x => x.Name));
+                var answers = group.Select(x => AskSite(x, asked, source.Token)).ToArray();
+                for (int i = 0; i < group.Length; i++)
                 {
-                    Cue[] rows = [];
-                    foreach (var ask in asked) { rows = await (i == 0 ? Library(ask, source.Token) : NetEase(ask, source.Token)); if (id != version) return; if (rows.Length > 0) break; }
+                    var (rows, said) = await answers[i]; if (id != version || source.IsCancellationRequested) return;
                     if (rows.Length > 0) { cues = rows; Keep(LyricsFolder, track, rows); return; }
-                    status[i] = "no timed match";
+                    status.Add((group[i].Name, said));
                 }
-                catch (HttpRequestException ex) when (ex.HttpRequestError == HttpRequestError.SecureConnectionError)
-                {
-                    status[i] = Blocked;
-                }
-                catch (OperationCanceledException) { status[i] = "timed out"; }
-                catch (Exception) { status[i] = "unavailable"; }
-                if (id != version || source.IsCancellationRequested) return;
             }
             cues = [];
-            message = status.All(x => x == Blocked) ? NetworkBlocks : "No synced lyrics available";
-            detail = $"LRCLIB: {status[0]}  ·  NetEase: {status[1]}  ·  Open LRC";
+            message = status.All(x => x.Said == Blocked) ? NetworkBlocks : "No synced lyrics available";
+            detail = string.Join("  ·  ", status.Select(x => x.Name + ": " + x.Said)) + "  ·  Open LRC";
         }
-        finally { if (pending == source) pending = null; }
+        finally { if (pending == source) pending = null; source.Cancel(); } // the other sites need not finish
     }
 
     /// <summary>Asks the lyric sites for songs named the way YouTube Music and Spotify name them. Run by the release build, whose network does not block the sites.</summary>
@@ -218,10 +212,10 @@ public partial class Player
         foreach (var (name, by, length) in new[] { ("Everybody Wants To Rule The World", "Tears For Fears", 251d), ("Together Forever", "Rick Astley", 206), ("Under Pressure (Remastered 2011)", "Queen & David Bowie", 249), ("Titanium (feat. Sia)", "David Guetta", 245), ("Rick Astley - Never Gonna Give You Up (Official Video)", "RickAstleyVEVO", 213), ("Make This Your Best Summer Yet", "FNB SA", 30) })
         {
             var asked = Asked(new Track(name, by, length), true); string line = name + " | " + by + ":";
-            foreach (var (site, ask) in new (string, Func<Track, CancellationToken, Task<Cue[]>>)[] { ("LRCLIB", Library), ("NetEase", NetEase) })
+            foreach (var (site, ask) in Sites.SelectMany(x => x))
             {
                 string found = "none";
-                try { using var limit = new CancellationTokenSource(25000); foreach (var x in asked) if (await ask(x, limit.Token) is { Length: > 0 } rows) { found = rows.Length + " lines"; break; } }
+                try { using var limit = new CancellationTokenSource(25000); foreach (var x in asked) if (await ask(x, limit.Token) is { Length: > 0 } rows) { found = rows.Length + " lines" + (rows.Any(r => r.Words != null) ? " by word" : "") + $" from {rows[0].Time:0.0}"; break; } }
                 catch (Exception e) { found = e.GetType().Name; }
                 line += $" {site} {found};";
             }
@@ -243,7 +237,7 @@ public partial class Player
 
     static bool TestProviders()
     {
-        if (!TestNames()) return false;
+        if (!TestNames() || !TestSites()) return false;
         var t = new Track("Test", "Artist", 180);
         var lib = JsonSerializer.Deserialize<JsonElement>("""[{"trackName":"Test","artistName":"Artist","duration":181,"syncedLyrics":"[00:01]sample"}]""");
         var net = JsonSerializer.Deserialize<JsonElement>("""{"code":200,"result":{"songs":[{"name":"Test","artists":[{"name":"Artist"}],"duration":180000,"id":22}]}}""");
