@@ -42,6 +42,8 @@ public partial class Player
         public bool AutoUpdate { get; set; } = true;
         public int Smoothness { get; set; }
         public bool HidePaused { get; set; }
+        /// <summary>Show the song's name when it has no lyrics.</summary>
+        public bool Names { get; set; } = true;
         public bool Wallpaper { get; set; }
         public int Backdrop { get; set; }
         public string Picture { get; set; } = "";
@@ -189,7 +191,7 @@ public partial class Player
     bool Moving => playing || clock.IsRunning;
     bool ShellShown => studio is { IsVisible: true } && studio.WindowState != WindowState.Minimized;
     bool SampleMoves => ShellShown && !buried && (hovered != null || Moving && sample?.IsVisible == true);
-    bool LyricsMove => cues.Length > 0 && prefs.Show && Moving && (StageView.IsVisible && WindowState != WindowState.Minimized || Stages.Any());
+    bool LyricsMove => Shown.Length > 0 && prefs.Show && Moving && (StageView.IsVisible && WindowState != WindowState.Minimized || Stages.Any());
     /// <summary>Follow the display's refresh while something moves, and release it when nothing does.</summary>
     void Pace()
     {

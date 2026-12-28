@@ -12,7 +12,7 @@ Lyrics for whatever is playing on your PC, in a window of its own, behind your d
 
 1. Download `LumaLyrics-x64.exe` from the [latest release](https://github.com/JasonPretorius559/LumaLyrics/releases/latest), or `LumaLyrics-arm64.exe` for a PC with a Snapdragon or other ARM processor. It runs on Windows 10 version 2004 or later and needs nothing installed.
 2. Put it in a folder of your own, such as Documents, and open it. The file is not code-signed, so Windows may ask you to confirm the first time.
-3. Play something in Spotify or YouTube Music. **Now Playing** shows the lyrics; with nothing on, **Try a demo** plays a sample.
+3. Play something in Spotify or YouTube Music. **Now Playing** shows the lyrics; with nothing on, **Try a demo** plays a sample. A song without lyrics plays its own name, artist and album in the same look.
 4. Pick what it is made of under **Themes** and how the words move under **Looks**, and put them behind your icons or over your apps under **Desktop**.
 
 ## Themes
@@ -104,7 +104,7 @@ Luma checks this repository's GitHub releases shortly after it starts and every 
 ## Settings
 
 - **Looks** also has the lyric size and the colour of the word being sung. **Font and more** adds typefaces, alignment, the other colours and a dark backing.
-- **Desktop** chooses displays, the wallpaper and its background, the overlay and where it sits, the floating player and the lyric lock screen.
+- **Desktop** chooses displays, the wallpaper and its background, the overlay and where it sits, the floating player and the lyric lock screen. It also has the switch for showing a song's name when it has no lyrics.
 - **Timing** shifts the lyrics in steps of 0.1 seconds, for one song or all of them.
 - **General** covers online lyrics, animation, the floating player and updates.
 

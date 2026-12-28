@@ -34,7 +34,7 @@ public partial class Player
     Window? studio; Grid? shell; StackPanel? page; ScrollViewer? scroll; Vista? scene2; LyricView? sample, hovered; TextBlock? saveNotice;
     int tab; bool returnToPlayer, more; string mood = "All";
     StackPanel side = null!; Grid nowPage = null!; Button[] nav = [];
-    TextBlock nowSong = null!, nowBy = null!, nowAt = null!, nowLength = null!, noticeTitle = null!, noticeText = null!; Border nowArt = null!, nowDone = null!, nowRail = null!; Button noticeButton = null!, lookButton = null!, wallButton = null!; StackPanel notice = null!;
+    TextBlock nowSong = null!, nowBy = null!, nowAt = null!, nowLength = null!, noticeTitle = null!, noticeText = null!; Border nowArt = null!, nowDone = null!, nowRail = null!; Border aside = null!; TextBlock asideText = null!; Button asideButton = null!, noticeButton = null!, lookButton = null!, wallButton = null!; StackPanel notice = null!;
     Action noticeRun = () => { };
     readonly List<(string Name, Border Ring, UIElement Tick)> lookCards = new();
 
@@ -160,7 +160,7 @@ public partial class Player
         }).ToArray();
         foreach (int n in order) side.Children.Add(nav[n]);
         bar.Children.Add(side); bar.Children.Add(PlayerButton()); body.Children.Add(bar);
-        var room = new Grid(); Grid.SetColumn(room, 1); room.Children.Add(scroll!); room.Children.Add(nowPage); room.Children.Add(drag); drag.MouseLeftButtonDown += Hold; body.Children.Add(room);
+        var room = new Grid(); Grid.SetColumn(room, 1); room.Children.Add(scroll!); room.Children.Add(drag); room.Children.Add(nowPage); drag.MouseLeftButtonDown += Hold; body.Children.Add(room);
         if (tab != 0) room.Background = Brush(tone.Page);
         scroll!.Margin = new Thickness(0, 38, 0, 0);
         shell.Children.Add(body);
@@ -236,6 +236,9 @@ public partial class Player
         noticeTitle = Headline("", 34, SceneInk(true)); noticeText = Label("", 16, "#D9" + SceneInk(true)[1..]); noticeText.Margin = new Thickness(0, 8, 0, 20); noticeText.MaxWidth = 460; noticeText.HorizontalAlignment = HorizontalAlignment.Left;
         noticeButton = Flat("", () => noticeRun(), Bright, "#1D1D1F", 13, 42); noticeButton.HorizontalAlignment = HorizontalAlignment.Left; noticeButton.Padding = new Thickness(18, 0, 18, 0);
         notice = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(52, 0, 40, 90) }; foreach (UIElement x in new UIElement[] { noticeTitle, noticeText, noticeButton }) notice.Children.Add(x); g.Children.Add(notice);
+        // While the song's name plays in place of lyrics, the reason is kept to one small line out of its way.
+        asideText = Label("", 13, "#D9FFFFFF"); asideText.VerticalAlignment = VerticalAlignment.Center; asideText.TextWrapping = TextWrapping.NoWrap; asideButton = Flat("", () => noticeRun(), "#29FFFFFF", "#FFFFFF", 9, 30); asideButton.FontSize = 13; asideButton.Padding = new Thickness(12, 0, 12, 0);
+        aside = new Border { Child = Across(12, asideText, asideButton), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(narrow ? 20 : 52, 5, 0, 0), Padding = new Thickness(14, 5, 5, 5), CornerRadius = Cut(14), Background = Brush(worn.Classic ? "#E6101C22" : "#E6" + Glassy.Side[3..]), Visibility = Visibility.Collapsed }; g.Children.Add(aside);
         nowArt = new Border { Width = 52, Height = 52, CornerRadius = Cut(13), Background = Brush("#2EFFFFFF"), Child = Glyph("\uE8D6", 20, "#FFFFFF") };
         nowSong = Label("", 15, "#FFFFFF", true); nowBy = Label("", 13, "#D9FFFFFF"); foreach (var x in new[] { nowSong, nowBy }) { x.TextWrapping = TextWrapping.NoWrap; x.TextTrimming = TextTrimming.CharacterEllipsis; x.HorizontalAlignment = HorizontalAlignment.Left; }
         nowDone = new Border { Background = Brush(Bright), CornerRadius = Cut(2), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
@@ -263,16 +266,16 @@ public partial class Player
             string ink = prefs.Wallpaper ? "#12323C" : "#FFFFFF"; wallButton.Background = Brush(prefs.Wallpaper ? Bright : "#29FFFFFF"); wallButton.Foreground = Brush(ink); wallButton.Content = Across(8, Glyph("\uE7F4", 16), Label("Desktop", 14, ink, true));
             wallButton.ToolTip = prefs.Wallpaper ? "Lyrics are on your desktop. Click to take them off." : "Play the lyrics behind your desktop icons"; AutomationProperties.SetName(wallButton, prefs.Wallpaper ? "Desktop lyrics, on" : "Desktop lyrics, off");
         }
-        void Say(string head, string text, string button, Action run) { noticeTitle.Text = head; noticeText.Text = text; noticeButton.Content = button; noticeButton.Visibility = button == "" ? Visibility.Collapsed : Visibility.Visible; noticeRun = run; }
+        void Say(string head, string text, string button, Action run) { noticeTitle.Text = head; noticeText.Text = text; noticeButton.Content = button; noticeButton.Visibility = button == "" ? Visibility.Collapsed : Visibility.Visible; noticeRun = run; asideText.Text = head; asideButton.Content = button; asideButton.Visibility = noticeButton.Visibility; }
         void Open() => Import(this, new RoutedEventArgs());
-        bool words = cues.Length > 0; notice.Visibility = words && prefs.Show ? Visibility.Collapsed : Visibility.Visible; sample!.Visibility = words && prefs.Show ? Visibility.Visible : Visibility.Hidden;
+        bool words = Shown.Length > 0; aside.Visibility = words && prefs.Show && cues.Length == 0 ? Visibility.Visible : Visibility.Collapsed; notice.Visibility = words && prefs.Show ? Visibility.Collapsed : Visibility.Visible; sample!.Visibility = words && prefs.Show ? Visibility.Visible : Visibility.Hidden;
         if (words && !prefs.Show) Say("Lyrics are hidden", "They stay off every screen until you show them again.", "Show lyrics", () => { prefs.Show = true; Apply(true); });
         else if (title == "") Say("Play something", prefs.Follow == "" ? "Luma follows Spotify, YouTube Music in your browser, and other players on this PC." : $"Luma is following only {NameOf(prefs.Follow)}. Choose another player in the bottom left corner.", "Try a demo", () => PreviewSong(this, new RoutedEventArgs()));
         else if (pending != null || message == "Next song") Say("Finding lyrics…", "", "", () => { });
         else if (!online) Say("Online lyrics are off", "Turn them on to look up this song, or open a lyrics file.", "Turn on", () => SetOnline(true));
         else if (message == NetworkBlocks) Say("Lyrics are blocked here", "This network blocks the lyric sites. Songs you’ve played before still work.", "Open a lyrics file", Open);
         else Say("No lyrics for this song", detail.Contains("timed out") || detail.Contains("unavailable") ? "The lyric sites didn’t answer. You can open a lyrics file instead." : "LRCLIB and NetEase have no timed lyrics for it.", "Open a lyrics file", Open);
-        notice.ToolTip = detail == "" ? null : detail;
+        aside.ToolTip = notice.ToolTip = detail == "" ? null : detail;
     }
 
     // ---- settings parts ----------------------------------------------------------------------------------------
@@ -433,7 +436,7 @@ public partial class Player
         SwitchRow(shut, "Start when I’m away and music is playing", null, prefs.IdleStart, x => { prefs.IdleStart = x; Soon(); }); if (prefs.IdleStart) DialRow(shut, "Wait", prefs.IdleMinutes, 1, 60, 1, " min", v => prefs.IdleMinutes = v);
         SwitchRow(shut, "Open it with Ctrl+Alt+L", prefs.LockKey && !keyHeld ? "Another app or your keyboard layout already uses these keys" : null, prefs.LockKey, x => { prefs.LockKey = x; ListenForKeys(); Soon(); });
         SwitchRow(shut, "Lock Windows when I come back", null, prefs.LockAfter, x => prefs.LockAfter = x);
-        var when = Group(); SwitchRow(when, "Show lyrics", null, prefs.Show, x => prefs.Show = x, null, "", true); SwitchRow(when, "Hide lyrics while paused", null, prefs.HidePaused, x => prefs.HidePaused = x); SwitchRow(when, "Keep the screen awake with music", null, prefs.Awake, x => prefs.Awake = x);
+        var when = Group(); SwitchRow(when, "Show lyrics", null, prefs.Show, x => prefs.Show = x, null, "", true); SwitchRow(when, "Show the song’s name when it has no lyrics", null, prefs.Names, x => prefs.Names = x); SwitchRow(when, "Hide lyrics while paused", null, prefs.HidePaused, x => prefs.HidePaused = x); SwitchRow(when, "Keep the screen awake with music", null, prefs.Awake, x => prefs.Awake = x);
         LinkRow(Group(null, "Takes the wallpaper and overlay off and shows your own desktop again."), "Reset desktop", ResetDesktop);
     }
 
@@ -488,9 +491,9 @@ public partial class Player
         (LyricView View, Size Size)[] views = [(new() { Host = this, Live = true }, new(290, 168)), (new() { Host = this, Sample = true }, new(900, 420)), (new() { Host = this, Overlay = true }, new(1000, 90)), (new() { Host = this, Wall = true }, new(1536, 432))];
         try
         {
-            foreach (var look in Looks) for (int i = 0; i < songs.Length; i++)
+            foreach (var look in Looks) for (int i = 0; i < songs.Length + 2; i++)
             {
-                prefs.Style = look.Name; prefs.Context = i % 2 == 0; prefs.Words = i % 3 != 0; prefs.Motion = i % 5 != 4; prefs.Align = i % 3; cues = Parse(songs[i]); duration = i % 4 == 3 ? 0 : 12;
+                prefs.Style = look.Name; prefs.Context = i % 2 == 0; prefs.Words = i % 3 != 0; prefs.Motion = i % 5 != 4; prefs.Align = i % 3; cues = i < songs.Length ? Parse(songs[i]) : i == songs.Length ? Introduce("Suite No. 3 in D major, BWV 1068: II. Air (On the G String) - Live at the Philharmonie", "Orchestra, Somebody & Someone Else", "🔥", false).Lines : Introduce("夜に駆ける", "حبيبي", "?!", false).Lines; duration = i % 4 == 3 ? 0 : 12;
                 foreach (var (view, size) in views)
                 {
                     if (view.Live) view.Tile = look.Name; view.Measure(size); view.Arrange(new Rect(size));

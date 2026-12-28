@@ -78,7 +78,7 @@ public partial class Player
     string Silence() =>
         !prefs.Show ? "Lyrics are hidden, so these changes won’t show yet." :
         title == "" ? "Nothing is playing. Lyrics appear when a song starts." :
-        cues.Length > 0 ? prefs.HidePaused && !Moving ? "Paused. Lyrics come back when you press play." : "" :
+        Shown.Length > 0 ? prefs.HidePaused && !Moving ? "Paused. Lyrics come back when you press play." : cues.Length > 0 || pending != null ? "" : message == NetworkBlocks ? "This network blocks the lyric sites, so the song’s name plays instead." : !online ? "Online lyrics are off, so the song’s name plays instead." : "No lyrics were found, so the song’s name plays instead." :
         pending != null || message == "Next song" ? "Finding lyrics…" :
         !online ? "Online lyrics are off, so there are none to show for this song." :
         message == NetworkBlocks ? "This network blocks the lyric sites, so there are no lyrics to show for this song." : "No lyrics were found for this song, so there is nothing to show.";

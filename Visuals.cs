@@ -66,13 +66,13 @@ public partial class Player
     internal void Paint(LyricView view, Layer dc)
     {
         // A card under the pointer plays along with the song when there is one.
-        bool tile = view.Tile != null, demo = tile && !(view.Live && playing && cues.Length > 0) || view.Sample && cues.Length == 0;
-        var rows = demo ? Samples : cues;
+        bool tile = view.Tile != null, demo = tile && !(view.Live && playing && cues.Length > 0) || view.Sample && Shown.Length == 0;
+        var rows = demo ? Samples : Shown;
         if (rows.Length == 0) return;
         double wall = frozen ?? motion.Elapsed.TotalSeconds;
-        double now = demo && tile && !view.Live ? 9.75 : demo ? frozen ?? (wall + 20 + shift) % 16 : (frozen ?? (clock.IsRunning || desktop ? LiveTime() : seconds)) + shift + Early;
+        double now = demo && tile && !view.Live ? 9.75 : demo ? frozen ?? (wall + 20 + shift) % 16 : (frozen ?? (clock.IsRunning || desktop ? LiveTime() : seconds)) + shift + Early; if (!demo) now = Within(rows, now);
         int i = Array.FindLastIndex(rows, c => c.Time <= now);
-        var score = new Score(this, view, dc, rows, demo ? 16 : duration, now, wall);
+        var score = new Score(this, view, dc, rows, demo ? 16 : rows == nameLines ? nameSpan : duration, now, wall);
         if (!tile && !demo) Prepare(rows, i + 1, score);
         if (i >= 0) score.Draw(i);
         score.Wait(i);
@@ -93,7 +93,7 @@ public partial class Player
     {
         var now = (rows, line, prefs.Style, prefs.Font, prefs.Theme); if (now == prepared) return; prepared = now;
         foreach (int n in new[] { line, line + 1 })
-            if (RowAt(rows, n, duration) is { } row) foreach (var word in row.Words) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => { if (prepared == now) score.Ready(word.Text.Trim()); });
+            if (RowAt(rows, n, rows == nameLines ? nameSpan : duration) is { } row) foreach (var word in row.Words) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => { if (prepared == now) score.Ready(word.Text.Trim()); });
     }
 
     enum Way { Light, Arrive, Gather }

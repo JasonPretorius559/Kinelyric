@@ -38,20 +38,20 @@ public partial class Player
     void Draw()
     {
         if (clock.IsRunning) seconds = clock.Elapsed.TotalSeconds % duration;
-        bool lyrics = cues.Length > 0;
+        var rows = Shown; bool lyrics = rows.Length > 0;
         Song.Text = title == "" ? "Luma Lyrics" : title;
         Artist.Text = title == "" ? "Windows media" : artist == "" ? "Now playing" : artist;
-        int i = Array.FindLastIndex(cues, c => c.Time <= seconds + shift);
+        int i = Array.FindLastIndex(rows, c => c.Time <= Within(rows, seconds + shift));
         Previous.Visibility = lyrics && !mini ? Visibility.Visible : Visibility.Collapsed;
-        Previous.Text = i > 0 ? cues[i - 1].Text : " ";
+        Previous.Text = i > 0 ? rows[i - 1].Text : " ";
         Stage.Margin = new Thickness(0, mini ? 10 : 5, 0, mini ? 0 : 5);
         Line.FontSize = lyrics ? (mini ? Math.Min(26, lyricSize) : lyricSize) : (mini ? 20 : 30);
         Next.FontSize = lyrics ? 18 : 15;
         Next.Visibility = mini ? Visibility.Collapsed : Visibility.Visible;
         if (lyrics)
         {
-            Line.Text = i < 0 || cues[i].Text == "" ? "♫" : cues[i].Text;
-            Next.Text = i + 1 < cues.Length ? cues[i + 1].Text : " ";
+            Line.Text = i < 0 || rows[i].Text == "" ? "♫" : rows[i].Text;
+            Next.Text = i + 1 < rows.Length ? rows[i + 1].Text : " ";
         }
         else if (title == "")
         {

@@ -295,7 +295,7 @@ public partial class Player
         {
             uint idle = unchecked((uint)Environment.TickCount - input);
             if (idle < 2000) idleSpent = false;
-            if (prefs.IdleStart && !idleSpent && playing && cues.Length > 0 && idle > prefs.IdleMinutes * 60000) { idleSpent = true; ShowCurtain(); }
+            if (prefs.IdleStart && !idleSpent && playing && Shown.Length > 0 && idle > prefs.IdleMinutes * 60000) { idleSpent = true; ShowCurtain(); }
             return;
         }
         clockFace!.Text = DateTime.Now.ToString("t"); clockDate!.Text = DateTime.Now.ToString("dddd, d MMMM");
